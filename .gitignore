@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.ipynb_checkpoints/
+
+# Dữ liệu và mô hình lớn (không đẩy lên GitHub)
+data/raw/*
+!data/raw/.gitkeep
+*.parquet
+models/*.joblib
+
+# Môi trường / IDE / hệ điều hành
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*
