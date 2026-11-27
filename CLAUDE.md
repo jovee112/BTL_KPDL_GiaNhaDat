@@ -57,7 +57,7 @@ docs/              báo cáo Word
 ## Tiến độ
 - [x] 26/11: kế hoạch, khung thư mục, Git local
 - [x] 27/11: TV1 tải + lọc + làm sạch dữ liệu
-- [ ] Tạo repo trên GitHub và push (đang chờ)
+- [x] 27/11: tạo repo trên GitHub, push `main`, tạo nhánh `dev`
 - [ ] 27/11 tối: TV2 EDA, biến đổi, chia train/test
 - [ ] 28/11: TV3 mô hình, TV2 K-means + kiểm định, TV4 gắn mô hình vào app
 - [ ] 28–29/11: viết và ghép báo cáo, kiểm tra chéo, nộp
