@@ -31,7 +31,7 @@
 - Nguồn: [tinixai/vietnam-real-estates](https://huggingface.co/datasets/tinixai/vietnam-real-estates) (CC BY-NC 4.0), dùng 2 file `shard_0000`, `shard_0001` (tin đăng 06–08/2025).
 - Lọc: `province_name == "Hà Nội"` và `property_type_name == "Nhà"` (5 loại: Nhà, Đất, Căn hộ chung cư, Biệt thự/Nhà liền kề, Shophouse).
 - Cột `price` trong dữ liệu gốc là chuỗi, đơn vị VNĐ.
-- **Đã xong (27/11):** 127.917 tin thô → **101.921 tin sạch** trong `data/processed/hanoi_clean.csv`. Nhật ký từng bước: `reports/preprocess_log.csv`.
+- **Đã xong (27/11):** 127.917 tin thô → **101.842 tin sạch** trong `data/processed/hanoi_clean.csv`. Nhật ký từng bước: `reports/preprocess_log.csv`.
 - Cột của `hanoi_clean.csv`: `name` (tiêu đề tin), `district_name` (30 quận/huyện cũ), `ward_name`, `area` (m²), `floor_count`, `frontage_width` (m), `bedroom_count`, `bathroom_count`, `published_at`, cờ `*_missing` (1 = giá trị gốc bị thiếu, đã điền trung vị theo quận), `price_billion` (tỷ VNĐ), `price_per_m2` (triệu VNĐ/m²).
 - Lưu ý khi làm mô hình: **không dùng `price_per_m2` làm đặc trưng** khi dự đoán giá (rò rỉ nhãn); `name` là văn bản, không đưa thẳng vào mô hình.
 

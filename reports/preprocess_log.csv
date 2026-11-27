@@ -2,10 +2,10 @@
 0. Dữ liệu thô (nhà riêng Hà Nội),127917,127917,0,
 1. Bỏ tin thiếu giá,127917,124881,3036,
 2. Bỏ tin đăng lặp lại,124881,104968,19913,khóa: tiêu đề + giá (làm tròn triệu) + diện tích + quận
-3. Sửa giá nhập sai đơn vị (×1000),104968,104968,0,đã sửa 154 tin
-4a. Bỏ diện tích / giá/m² vô lý,104968,104697,271,"area (10, 1000) m², giá/m² (20, 2000) tr"
-4b. Đặt NaN cho số tầng/mặt tiền/số phòng vô lý,104697,104697,0,không bỏ dòng
-5. Bỏ ngoại lai giá/m² (IQR theo quận),104697,101921,2776,"k = 1.5, trên log(giá/m²)"
-6. Trích số tầng / mặt tiền từ tiêu đề,101921,101921,0,thiếu số tầng 60.6% -> 26.0%; thiếu mặt tiền 38.8% -> 36.3%
-7. Xử lý thiếu,101921,101921,0,"bỏ cột thiếu > 60%: project_name, house_depth, road_width, house_direction, balcony_direction; điền trung vị theo quận cho cột số, thêm cờ *_missing"
-8. Chuẩn hóa không nhất quán + đơn vị,101921,101921,0,"giá -> tỷ VNĐ, thêm giá/m² (triệu)"
+3. Sửa giá nhập sai đơn vị (×1000),104968,104968,0,nhân 1000 cho 57 tin có giá trong tiêu đề xác nhận; 169 tin giá < 1 tỷ còn lại giữ nguyên
+4a. Bỏ diện tích / giá/m² vô lý,104968,104600,368,"area (10, 1000) m², giá/m² (20, 2000) tr"
+4b. Đặt NaN cho số tầng/mặt tiền/số phòng vô lý,104600,104600,0,không bỏ dòng
+5. Bỏ ngoại lai giá/m² (IQR theo quận),104600,101842,2758,"k = 1.5, trên log(giá/m²)"
+6. Trích số tầng / mặt tiền từ tiêu đề,101842,101842,0,thiếu số tầng 60.6% -> 25.9%; thiếu mặt tiền 38.8% -> 36.3%
+7. Xử lý thiếu,101842,101842,0,"bỏ cột thiếu > 60%: project_name, house_depth, road_width, house_direction, balcony_direction; điền trung vị theo quận cho cột số, thêm cờ *_missing"
+8. Chuẩn hóa không nhất quán + đơn vị,101842,101842,0,"giá -> tỷ VNĐ, thêm giá/m² (triệu)"
