@@ -8,10 +8,10 @@ Dự đoán giá nhà riêng tại Hà Nội bằng hồi quy, phân lớp phân
 
 | Thành viên | Vai trò |
 | --- | --- |
-| TV1 | Trưởng nhóm – dữ liệu, tiền xử lý |
-| TV2 | EDA, biến đổi, phân cụm |
-| TV3 | Mô hình hồi quy, phân lớp |
-| TV4 | Web demo, tài liệu |
+| Hà Tuấn Phong | Trưởng nhóm – dữ liệu, tiền xử lý |
+| Dương Hồng Phúc | EDA, biến đổi, phân cụm |
+| Hoàng Việt Trung | Mô hình hồi quy, phân lớp |
+| Nguyễn Lại Trung Cần | Web demo, tài liệu |
 
 ## Cấu trúc thư mục
 
