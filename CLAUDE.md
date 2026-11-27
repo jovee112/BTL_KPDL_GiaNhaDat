@@ -53,7 +53,9 @@ docs/nhat_ky/      nhật ký công việc, mỗi thành viên một file (TV1_P
 - Comment, docstring, tên cột báo cáo bằng tiếng Việt; tên biến/hàm bằng tiếng Anh.
 - Ghi CSV với `encoding="utf-8-sig"` để mở bằng Excel không lỗi font.
 - Biểu đồ lưu vào `reports/figures/` (PNG, dpi 150), nhãn trục tiếng Việt có đơn vị.
-- Git: repo `BTL_KPDL_GiaNhaDat` (Private), nhánh `main`, commit nhỏ, message tiếng Việt.
+- Git: repo `BTL_KPDL_GiaNhaDat` (Private), commit nhỏ, message tiếng Việt.
+  - Phát triển trên nhánh `dev`; chỉ gộp `dev` vào `main` khi dự án đã ổn định, tối ưu. Không push thẳng vào `main`.
+  - Mỗi người tạo nhánh riêng từ `dev` (vd `eda`, `model`, `app`), xong thì mở pull request vào `dev`; TV1 duyệt và gộp.
 - Nhật ký: xong mỗi việc nhỏ thì thêm một mục vào cuối `docs/nhat_ky/TVx_Ten.md` của người làm (làm gì, phát hiện, quyết định + lý do, kết quả + commit; mẫu ở đầu file). Mỗi người chỉ sửa file của mình để tránh xung đột khi gộp nhánh.
 
 ## Tiến độ
