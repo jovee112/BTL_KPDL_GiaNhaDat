@@ -58,6 +58,9 @@ docs/              báo cáo Word
 - [x] 26/11: kế hoạch, khung thư mục, Git local
 - [x] 27/11: TV1 tải + lọc + làm sạch dữ liệu
 - [x] 27/11: tạo repo trên GitHub, push `main`, tạo nhánh `dev`
+- [x] 27/11: TV1 kiểm tra lại tiền xử lý (bỏ trùng theo giá làm tròn triệu; chỉ nhân giá ×1000 khi tiêu đề xác nhận) → 101.842 tin sạch
+- [x] 27/11: TV1 notebook 01–02 + 9 biểu đồ `reports/figures/01_*`, `02_*` + bảng `reports/raw_*.csv`
+- [ ] Gộp `dev` vào `main` (hiện `main` còn dữ liệu cũ 101.943 tin, cả nhóm lấy dữ liệu từ `dev`)
 - [ ] 27/11 tối: TV2 EDA, biến đổi, chia train/test
 - [ ] 28/11: TV3 mô hình, TV2 K-means + kiểm định, TV4 gắn mô hình vào app
 - [ ] 28–29/11: viết và ghép báo cáo, kiểm tra chéo, nộp
