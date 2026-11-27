@@ -46,6 +46,7 @@ models/            *.joblib (không đẩy lên GitHub)
 reports/figures/   biểu đồ cho báo cáo
 app/app.py         Streamlit demo
 docs/              báo cáo Word
+docs/nhat_ky/      nhật ký công việc, mỗi thành viên một file (TV1_Phong.md …)
 ```
 - Chạy mọi script từ thư mục gốc dự án; đường dẫn tính từ `ROOT` như trong `src/preprocess.py`.
 - Môi trường: `.venv` (Python 3.12) đã cài `requirements.txt`; trong VS Code bấm ▷ Run Python File.
@@ -53,6 +54,7 @@ docs/              báo cáo Word
 - Ghi CSV với `encoding="utf-8-sig"` để mở bằng Excel không lỗi font.
 - Biểu đồ lưu vào `reports/figures/` (PNG, dpi 150), nhãn trục tiếng Việt có đơn vị.
 - Git: repo `BTL_KPDL_GiaNhaDat` (Private), nhánh `main`, commit nhỏ, message tiếng Việt.
+- Nhật ký: xong mỗi việc nhỏ thì thêm một mục vào cuối `docs/nhat_ky/TVx_Ten.md` của người làm (làm gì, phát hiện, quyết định + lý do, kết quả + commit; mẫu ở đầu file). Mỗi người chỉ sửa file của mình để tránh xung đột khi gộp nhánh.
 
 ## Tiến độ
 - [x] 26/11: kế hoạch, khung thư mục, Git local
