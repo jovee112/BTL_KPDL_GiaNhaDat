@@ -1,0 +1,63 @@
+# CLAUDE.md – BTL Khai phá dữ liệu: Dự đoán giá nhà đất Hà Nội
+
+## Cách làm việc với người dùng
+- Luôn trả lời bằng **tiếng Việt**, rõ ràng, đúng trọng tâm.
+- Chỉ làm đúng việc được yêu cầu, không tự ý sửa phần khác.
+- Người dùng là sinh viên năm 4 CNTT, trưởng nhóm (TV1).
+
+## Bối cảnh
+- Bài tập lớn môn Khai phá dữ liệu, GV: TS. Trần Mạnh Tuấn, Trường ĐH Thủy Lợi.
+- Nhóm 4 người, làm trong 3 ngày 27–29/11/2026, nộp cuối ngày 29/11.
+- Báo cáo viết bằng tiếng Việt, theo quy trình nghiên cứu 7 bước của thầy, trích dẫn IEEE.
+- Kế hoạch chi tiết (Claude Doc): https://claude.ai/artifact/A89KhtjSLYd7vgYxw94SiC
+
+## Phân công
+| Thành viên | Vai trò | Code phụ trách |
+| --- | --- | --- |
+| TV1 – Hà Tuấn Phong (trưởng nhóm) | Dữ liệu, tiền xử lý, ghép code | `src/load_data.py`, `src/preprocess.py`, notebook 01–02 |
+| TV2 – Dương Hồng Phúc | EDA, biến đổi, phân cụm | `src/features.py`, notebook 03, 06 (K-means) |
+| TV3 – Hoàng Việt Trung | Hồi quy + phân lớp | `src/train.py`, notebook 04–05, `reports/results.csv` |
+| TV4 – Nguyễn Lại Trung Cần | Web demo, tài liệu | `app/app.py`, README, TLTK |
+
+## Bài toán và phương pháp (đã chốt)
+- **Chính – hồi quy:** dự đoán `price_billion` (tỷ VNĐ). Mô hình: Linear Regression (mốc), Decision Tree, Random Forest, XGBoost. Đánh giá MAE, RMSE, R².
+- **Phụ – phân lớp phân khúc giá:** rời rạc hóa giá thành 3 lớp Thấp / Trung bình / Cao theo phân vị 33%/66%. Thuật toán trong bài giảng: ID3 (`DecisionTreeClassifier(criterion="entropy")`), Naive Bayes, KNN. Đánh giá Accuracy, Precision, Recall, F1, ma trận nhầm lẫn.
+- **Phân cụm:** K-means, chọn k bằng elbow + silhouette.
+- **Kiểm định giả thuyết:** ANOVA/Kruskal-Wallis giá/m² giữa quận, tương quan diện tích–giá, độ quan trọng thuộc tính.
+- Chia train/test 80/20, 5-fold cross-validation, `random_state=42`.
+- Web demo: Streamlit, nhập thông tin nhà → giá + phân khúc + cụm.
+
+## Dữ liệu
+- Nguồn: [tinixai/vietnam-real-estates](https://huggingface.co/datasets/tinixai/vietnam-real-estates) (CC BY-NC 4.0), dùng 2 file `shard_0000`, `shard_0001` (tin đăng 06–08/2025).
+- Lọc: `province_name == "Hà Nội"` và `property_type_name == "Nhà"` (5 loại: Nhà, Đất, Căn hộ chung cư, Biệt thự/Nhà liền kề, Shophouse).
+- Cột `price` trong dữ liệu gốc là chuỗi, đơn vị VNĐ.
+- **Đã xong (27/11):** 127.917 tin thô → **101.943 tin sạch** trong `data/processed/hanoi_clean.csv`. Nhật ký từng bước: `reports/preprocess_log.csv`.
+- Cột của `hanoi_clean.csv`: `name` (tiêu đề tin), `district_name` (30 quận/huyện cũ), `ward_name`, `area` (m²), `floor_count`, `frontage_width` (m), `bedroom_count`, `bathroom_count`, `published_at`, cờ `*_missing` (1 = giá trị gốc bị thiếu, đã điền trung vị theo quận), `price_billion` (tỷ VNĐ), `price_per_m2` (triệu VNĐ/m²).
+- Lưu ý khi làm mô hình: **không dùng `price_per_m2` làm đặc trưng** khi dự đoán giá (rò rỉ nhãn); `name` là văn bản, không đưa thẳng vào mô hình.
+
+## Cấu trúc và quy ước code
+```
+data/raw/          dữ liệu gốc (KHÔNG đẩy lên GitHub)
+data/sample/       mẫu 5.000 dòng
+data/processed/    hanoi_clean.csv, train.csv, test.csv
+notebooks/         01_thu_thap … 06_phan_cum.ipynb
+src/               load_data.py, preprocess.py, features.py, train.py
+models/            *.joblib (không đẩy lên GitHub)
+reports/figures/   biểu đồ cho báo cáo
+app/app.py         Streamlit demo
+docs/              báo cáo Word
+```
+- Chạy mọi script từ thư mục gốc dự án; đường dẫn tính từ `ROOT` như trong `src/preprocess.py`.
+- Môi trường: `.venv` (Python 3.12) đã cài `requirements.txt`; trong VS Code bấm ▷ Run Python File.
+- Comment, docstring, tên cột báo cáo bằng tiếng Việt; tên biến/hàm bằng tiếng Anh.
+- Ghi CSV với `encoding="utf-8-sig"` để mở bằng Excel không lỗi font.
+- Biểu đồ lưu vào `reports/figures/` (PNG, dpi 150), nhãn trục tiếng Việt có đơn vị.
+- Git: repo `BTL_KPDL_GiaNhaDat` (Private), nhánh `main`, commit nhỏ, message tiếng Việt.
+
+## Tiến độ
+- [x] 26/11: kế hoạch, khung thư mục, Git local
+- [x] 27/11: TV1 tải + lọc + làm sạch dữ liệu
+- [ ] Tạo repo trên GitHub và push (đang chờ)
+- [ ] 27/11 tối: TV2 EDA, biến đổi, chia train/test
+- [ ] 28/11: TV3 mô hình, TV2 K-means + kiểm định, TV4 gắn mô hình vào app
+- [ ] 28–29/11: viết và ghép báo cáo, kiểm tra chéo, nộp
