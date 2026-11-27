@@ -50,4 +50,4 @@ streamlit run app/app.py
 
 ## Dữ liệu
 
-[tinixai/vietnam-real-estates](https://huggingface.co/datasets/tinixai/vietnam-real-estates) (CC BY-NC 4.0), lọc Hà Nội – loại "Nhà": 127.917 tin thô → 101.943 tin sau làm sạch.
+[tinixai/vietnam-real-estates](https://huggingface.co/datasets/tinixai/vietnam-real-estates) (CC BY-NC 4.0), lọc Hà Nội – loại "Nhà": 127.917 tin thô → 101.921 tin sau làm sạch.

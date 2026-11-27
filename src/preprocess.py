@@ -9,13 +9,14 @@ Cách chạy (từ thư mục gốc dự án):
 
 Các bước:
  1. Ép kiểu giá, bỏ tin thiếu giá (biến mục tiêu)
- 2. Bỏ tin đăng lặp lại (cùng tiêu đề, giá, diện tích, quận)
+ 2. Bỏ tin đăng lặp lại (cùng tiêu đề, giá làm tròn tới triệu, diện tích, quận)
  3. Sửa giá nhập sai đơn vị (nhập theo nghìn đồng, nhỏ hơn thực tế 1.000 lần)
  4. Bỏ giá trị không hợp lý (diện tích, giá/m², số tầng, mặt tiền, số phòng)
  5. Bỏ ngoại lai giá/m² theo IQR trong từng quận
  6. Trích số tầng / mặt tiền từ tiêu đề khi cột bị thiếu
  7. Xử lý thiếu: bỏ cột thiếu > 60%, điền trung vị theo quận cho cột số
- 8. Chuẩn hóa dữ liệu không nhất quán (hướng nhà, tên quận/phường)
+ 8. Chuẩn hóa dữ liệu không nhất quán (khoảng trắng tên quận/phường, định dạng ngày)
+    và đơn vị (giá -> tỷ VNĐ, thêm giá/m²)
 """
 import os
 import re
@@ -74,9 +75,11 @@ def main():
     df = df.dropna(subset=["price"])
     df = step("1. Bỏ tin thiếu giá", df)
 
-    # 2. Tin lặp
-    df = df.drop_duplicates(subset=["name", "price", "area", "district_name"])
-    df = step("2. Bỏ tin đăng lặp lại", df, "khóa: tiêu đề + giá + diện tích + quận")
+    # 2. Tin lặp. Giá làm tròn tới triệu đồng để bắt cả tin lệch vài đồng
+    #    (vd 4.099.999.999 và 4.100.000.000), cùng độ chính xác với price_billion.
+    price_key = (df["price"] / 1e6).round()
+    df = df[~df.assign(_p=price_key).duplicated(subset=["name", "_p", "area", "district_name"])]
+    df = step("2. Bỏ tin đăng lặp lại", df, "khóa: tiêu đề + giá (làm tròn triệu) + diện tích + quận")
 
     # 3. Sai đơn vị giá: giá < 1 tỷ nhưng ×1000 thì giá/m² hợp lý -> nhân 1000
     small = df["price"] < 1e9
@@ -126,8 +129,6 @@ def main():
     # 8. Không nhất quán
     for c in ["district_name", "ward_name"]:
         df[c] = df[c].str.strip().str.replace(r"\s+", " ", regex=True)
-    if "house_direction" in df:
-        df["house_direction"] = df["house_direction"].str.replace(" - ", " ", regex=False)
     df["published_at"] = pd.to_datetime(df["published_at"], format="ISO8601").dt.date
     df["price_billion"] = (df["price"] / 1e9).round(3)
     df["price_per_m2"] = (ppm(df)).round(2)     # triệu VNĐ / m²
