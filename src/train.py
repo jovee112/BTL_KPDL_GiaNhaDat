@@ -1,14 +1,14 @@
-"""Huấn luyện và đánh giá mô hình hồi quy, phân lớp giá nhà."""
+"""Huấn luyện và đánh giá mô hình trên split dùng chung của TV2."""
 import argparse
 import os
 from typing import Any
 
 import joblib
+import matplotlib
 import numpy as np
 import pandas as pd
-from sklearn.compose import ColumnTransformer
+from sklearn.compose import TransformedTargetRegressor
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import (
     accuracy_score,
@@ -29,73 +29,102 @@ from sklearn.model_selection import (
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import MinMaxScaler, OneHotEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+if __package__:
+    from .features import (
+        CLASS_LABELS,
+        FEATURE_COLS,
+        TARGET_CLS,
+        TARGET_REG,
+        build_preprocessor,
+        load_split,
+        load_thresholds,
+        price_to_class,
+    )
+else:
+    from features import (
+        CLASS_LABELS,
+        FEATURE_COLS,
+        TARGET_CLS,
+        TARGET_REG,
+        build_preprocessor,
+        load_split,
+        load_thresholds,
+        price_to_class,
+    )
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_PATH = os.path.join(ROOT, "data", "processed", "hanoi_clean.csv")
 RESULTS_PATH = os.path.join(ROOT, "reports", "results.csv")
 CONFUSION_PATH = os.path.join(ROOT, "reports", "confusion_matrices.csv")
+FIGURE_DIR = os.path.join(ROOT, "reports", "figures")
 MODEL_DIR = os.path.join(ROOT, "models")
 
-TARGET = "price_billion"
-NUMERIC_FEATURES = [
-    "area",
-    "floor_count",
-    "frontage_width",
-    "bedroom_count",
-    "bathroom_count",
-    "floor_count_missing",
-    "frontage_width_missing",
-    "bedroom_count_missing",
-    "bathroom_count_missing",
-]
-CATEGORICAL_FEATURES = ["district_name", "ward_name"]
-CLASS_LABELS = ["Thấp", "Trung bình", "Cao"]
 RANDOM_STATE = 42
 CV_FOLDS = 5
+DEFAULT_CV_SAMPLE_SIZE = 10_000
+TARGET_COLUMNS = [TARGET_REG, TARGET_CLS, *FEATURE_COLS]
 
 
-def _preprocessor(scale: str = "standard") -> ColumnTransformer:
-    """Tạo mã hóa chung cho thuộc tính số và phân loại."""
-    if scale == "minmax":
-        numeric_scaler = MinMaxScaler()
-    else:
-        numeric_scaler = StandardScaler()
+def _validate_split(
+    train: pd.DataFrame, test: pd.DataFrame
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    required = set(TARGET_COLUMNS)
+    for split_name, split in (("train", train), ("test", test)):
+        missing = sorted(required - set(split.columns))
+        if missing:
+            raise ValueError(
+                f"Thiếu cột trong {split_name}.csv: {', '.join(missing)}"
+            )
+        if split[list(required)].isna().any().any():
+            raise ValueError(f"{split_name}.csv còn giá trị thiếu ở cột mô hình.")
 
-    numeric = Pipeline(
+    if set(train[TARGET_CLS].astype(str)) != set(CLASS_LABELS):
+        raise ValueError("train.csv không có đủ ba phân khúc giá theo features.py.")
+    if set(test[TARGET_CLS].astype(str)) != set(CLASS_LABELS):
+        raise ValueError("test.csv không có đủ ba phân khúc giá theo features.py.")
+
+    thresholds = load_thresholds()
+    for split_name, split in (("train", train), ("test", test)):
+        expected = price_to_class(split[TARGET_REG].to_numpy(), thresholds)
+        if not np.array_equal(expected, split[TARGET_CLS].astype(str).to_numpy()):
+            raise ValueError(
+                f"Nhãn price_class trong {split_name}.csv không khớp "
+                "ngưỡng trong reports/price_class_thresholds.csv."
+            )
+    return train, test
+
+
+def _regression_model(model: Any) -> TransformedTargetRegressor:
+    pipeline = Pipeline(
         [
-            ("imputer", SimpleImputer(strategy="median")),
-            ("scaler", numeric_scaler),
+            ("preprocessor", build_preprocessor(scale=True)),
+            ("model", model),
         ]
     )
-    categorical = Pipeline(
-        [
-            ("imputer", SimpleImputer(strategy="most_frequent")),
-            ("onehot", OneHotEncoder(handle_unknown="ignore")),
-        ]
-    )
-    return ColumnTransformer(
-        [
-            ("numeric", numeric, NUMERIC_FEATURES),
-            ("categorical", categorical, CATEGORICAL_FEATURES),
-        ]
+    return TransformedTargetRegressor(
+        regressor=pipeline,
+        func=np.log,
+        inverse_func=np.exp,
     )
 
 
-def _regression_models() -> dict[str, Pipeline]:
+def _regression_models() -> dict[str, TransformedTargetRegressor]:
     from xgboost import XGBRegressor
 
     models = {
         "Linear Regression": LinearRegression(),
         "Decision Tree": DecisionTreeRegressor(
-            random_state=RANDOM_STATE, min_samples_leaf=2
+            min_samples_leaf=2, random_state=RANDOM_STATE
         ),
         "Random Forest": RandomForestRegressor(
             n_estimators=100,
             min_samples_leaf=2,
-            random_state=RANDOM_STATE,
             n_jobs=-1,
+            random_state=RANDOM_STATE,
         ),
         "XGBoost": XGBRegressor(
             n_estimators=200,
@@ -104,55 +133,53 @@ def _regression_models() -> dict[str, Pipeline]:
             subsample=0.8,
             colsample_bytree=0.8,
             objective="reg:squarederror",
-            random_state=RANDOM_STATE,
+            eval_metric="rmse",
+            tree_method="hist",
             n_jobs=-1,
+            random_state=RANDOM_STATE,
         ),
     }
-    return {
-        name: Pipeline([("preprocessor", _preprocessor()), ("model", model)])
-        for name, model in models.items()
-    }
+    return {name: _regression_model(model) for name, model in models.items()}
 
 
 def _classification_models() -> dict[str, Pipeline]:
-    models = {
-        "ID3": (
-            DecisionTreeClassifier(
-                criterion="entropy", random_state=RANDOM_STATE
-            ),
-            _preprocessor(),
-        ),
-        "Naive Bayes": (MultinomialNB(), _preprocessor(scale="minmax")),
-        "KNN": (
-            KNeighborsClassifier(n_neighbors=5, weights="distance", n_jobs=-1),
-            _preprocessor(),
-        ),
-    }
     return {
-        name: Pipeline([("preprocessor", preprocessor), ("model", model)])
-        for name, (model, preprocessor) in models.items()
+        "ID3": Pipeline(
+            [
+                ("preprocessor", build_preprocessor(scale=False)),
+                (
+                    "model",
+                    DecisionTreeClassifier(
+                        criterion="entropy", random_state=RANDOM_STATE
+                    ),
+                ),
+            ]
+        ),
+        "Naive Bayes": Pipeline(
+            [
+                ("preprocessor", build_preprocessor(scale=False)),
+                ("model", MultinomialNB()),
+            ]
+        ),
+        "KNN": Pipeline(
+            [
+                ("preprocessor", build_preprocessor(scale=True)),
+                (
+                    "model",
+                    KNeighborsClassifier(
+                        n_neighbors=5, weights="distance", n_jobs=-1
+                    ),
+                ),
+            ]
+        ),
     }
-
-
-def _load_features(data_path: str) -> tuple[pd.DataFrame, pd.Series]:
-    df = pd.read_csv(data_path)
-    required = [TARGET, *NUMERIC_FEATURES, *CATEGORICAL_FEATURES]
-    missing = sorted(set(required) - set(df.columns))
-    if missing:
-        raise ValueError(f"Thiếu cột bắt buộc trong dữ liệu: {', '.join(missing)}")
-
-    # Chỉ lấy danh sách đặc trưng đã duyệt, không đưa tên tin hay giá/m² vào mô hình.
-    X = df[NUMERIC_FEATURES + CATEGORICAL_FEATURES].copy()
-    y = pd.to_numeric(df[TARGET], errors="coerce")
-    valid = y.notna()
-    return X.loc[valid].reset_index(drop=True), y.loc[valid].reset_index(drop=True)
 
 
 def _cv_sample(
     X: pd.DataFrame,
     y: pd.Series,
     max_rows: int,
-    stratify: bool,
+    strata: pd.Series | None = None,
 ) -> tuple[pd.DataFrame, pd.Series]:
     if len(y) <= max_rows:
         return X, y
@@ -161,26 +188,34 @@ def _cv_sample(
         indices,
         train_size=max_rows,
         random_state=RANDOM_STATE,
-        stratify=y if stratify else None,
+        stratify=strata,
     )
     return X.iloc[sample_indices], y.iloc[sample_indices]
 
 
 def _regression_cv(
-    estimator: Pipeline, X: pd.DataFrame, y: pd.Series, cv_sample_size: int
+    estimator: TransformedTargetRegressor,
+    X: pd.DataFrame,
+    y: pd.Series,
+    cv_sample_size: int,
 ) -> dict[str, float | int]:
-    X_cv, y_cv = _cv_sample(X, y, cv_sample_size, stratify=False)
+    strata = pd.qcut(y, q=10, labels=False, duplicates="drop")
+    X_cv, y_cv = _cv_sample(X, y, cv_sample_size, strata)
+
+    def mae_scorer(model: Any, values: pd.DataFrame, target: pd.Series) -> float:
+        return -mean_absolute_error(target, model.predict(values))
+
+    def rmse_scorer(model: Any, values: pd.DataFrame, target: pd.Series) -> float:
+        return -np.sqrt(mean_squared_error(target, model.predict(values)))
+
     scores = cross_validate(
         estimator,
         X_cv,
         y_cv,
         cv=KFold(n_splits=CV_FOLDS, shuffle=True, random_state=RANDOM_STATE),
-        scoring={
-            "mae": "neg_mean_absolute_error",
-            "rmse": "neg_root_mean_squared_error",
-            "r2": "r2",
-        },
+        scoring={"mae": mae_scorer, "rmse": rmse_scorer, "r2": "r2"},
         n_jobs=1,
+        error_score="raise",
     )
     return {
         "cv_mae": float(-scores["test_mae"].mean()),
@@ -191,11 +226,14 @@ def _regression_cv(
 
 
 def _classification_cv(
-    estimator: Pipeline, X: pd.DataFrame, y: pd.Series, cv_sample_size: int
+    estimator: Pipeline,
+    X: pd.DataFrame,
+    y: pd.Series,
+    cv_sample_size: int,
 ) -> dict[str, float | int]:
-    X_cv, y_cv = _cv_sample(X, y, cv_sample_size, stratify=True)
+    X_cv, y_cv = _cv_sample(X, y, cv_sample_size, y)
     if y_cv.value_counts().min() < CV_FOLDS:
-        raise ValueError("Mỗi lớp cần ít nhất 5 mẫu để chạy 5-fold cross-validation.")
+        raise ValueError("Mỗi lớp cần ít nhất 5 mẫu để chạy 5-fold CV.")
     scores = cross_validate(
         estimator,
         X_cv,
@@ -210,6 +248,7 @@ def _classification_cv(
             "f1_weighted": "f1_weighted",
         },
         n_jobs=1,
+        error_score="raise",
     )
     return {
         "cv_accuracy": float(scores["test_accuracy"].mean()),
@@ -220,167 +259,301 @@ def _classification_cv(
     }
 
 
-def _classify_prices(
-    y_train_price: pd.Series, y_test_price: pd.Series
-) -> tuple[pd.Series, pd.Series, tuple[float, float]]:
-    lower, upper = y_train_price.quantile([1 / 3, 2 / 3]).tolist()
-    if not lower < upper:
-        raise ValueError("Không thể tạo 3 phân khúc: các ngưỡng phân vị bị trùng.")
-    bins = [-np.inf, lower, upper, np.inf]
-    y_train = pd.cut(
-        y_train_price, bins=bins, labels=CLASS_LABELS, include_lowest=True
-    ).astype(str)
-    y_test = pd.cut(
-        y_test_price, bins=bins, labels=CLASS_LABELS, include_lowest=True
-    ).astype(str)
-    return y_train, y_test, (float(lower), float(upper))
-
-
-def _evaluate_regression(
-    X_train: pd.DataFrame,
-    X_test: pd.DataFrame,
-    y_train: pd.Series,
-    y_test: pd.Series,
+def _regression_results(
+    train: pd.DataFrame,
+    test: pd.DataFrame,
     cv_sample_size: int,
-) -> tuple[list[dict[str, Any]], Pipeline]:
+) -> tuple[list[dict[str, Any]], TransformedTargetRegressor, pd.Series]:
+    X_train, X_test = train[FEATURE_COLS], test[FEATURE_COLS]
+    y_train, y_test = train[TARGET_REG], test[TARGET_REG]
     rows = []
     fitted_models = {}
+    predictions = {}
+
     for name, estimator in _regression_models().items():
         cv_metrics = _regression_cv(estimator, X_train, y_train, cv_sample_size)
         estimator.fit(X_train, y_train)
-        prediction = estimator.predict(X_test)
-        row = {
-            "task": "regression",
-            "model": name,
-            **cv_metrics,
-            "test_mae": float(mean_absolute_error(y_test, prediction)),
-            "test_rmse": float(np.sqrt(mean_squared_error(y_test, prediction))),
-            "test_r2": float(r2_score(y_test, prediction)),
-        }
-        rows.append(row)
+        prediction = pd.Series(estimator.predict(X_test), index=y_test.index)
+        rows.append(
+            {
+                "task": "regression",
+                "model": name,
+                **cv_metrics,
+                "test_mae": float(mean_absolute_error(y_test, prediction)),
+                "test_rmse": float(np.sqrt(mean_squared_error(y_test, prediction))),
+                "test_r2": float(r2_score(y_test, prediction)),
+                "data_rows": len(train) + len(test),
+                "train_rows": len(train),
+                "test_rows": len(test),
+            }
+        )
         fitted_models[name] = estimator
+        predictions[name] = prediction
 
     best_name = min(rows, key=lambda row: row["cv_mae"])["model"]
-    return rows, fitted_models[best_name]
+    return rows, fitted_models[best_name], predictions[best_name]
 
 
-def _evaluate_classification(
-    X_train: pd.DataFrame,
-    X_test: pd.DataFrame,
-    y_train: pd.Series,
-    y_test: pd.Series,
+def _classification_results(
+    train: pd.DataFrame,
+    test: pd.DataFrame,
     cv_sample_size: int,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], Pipeline]:
+    X_train, X_test = train[FEATURE_COLS], test[FEATURE_COLS]
+    y_train = train[TARGET_CLS].astype(str)
+    y_test = test[TARGET_CLS].astype(str)
+    low_threshold, high_threshold = load_thresholds()
     rows = []
     confusion_rows = []
     fitted_models = {}
+
     for name, estimator in _classification_models().items():
-        cv_metrics = _classification_cv(estimator, X_train, y_train, cv_sample_size)
+        cv_metrics = _classification_cv(
+            estimator, X_train, y_train, cv_sample_size
+        )
         estimator.fit(X_train, y_train)
         prediction = estimator.predict(X_test)
-        row = {
-            "task": "classification",
-            "model": name,
-            **cv_metrics,
-            "test_accuracy": float(accuracy_score(y_test, prediction)),
-            "test_precision_weighted": float(
-                precision_score(y_test, prediction, average="weighted", zero_division=0)
-            ),
-            "test_recall_weighted": float(
-                recall_score(y_test, prediction, average="weighted", zero_division=0)
-            ),
-            "test_f1_weighted": float(
-                f1_score(y_test, prediction, average="weighted", zero_division=0)
-            ),
-        }
-        rows.append(row)
+        rows.append(
+            {
+                "task": "classification",
+                "model": name,
+                **cv_metrics,
+                "test_accuracy": float(accuracy_score(y_test, prediction)),
+                "test_precision_weighted": float(
+                    precision_score(
+                        y_test, prediction, average="weighted", zero_division=0
+                    )
+                ),
+                "test_recall_weighted": float(
+                    recall_score(
+                        y_test, prediction, average="weighted", zero_division=0
+                    )
+                ),
+                "test_f1_weighted": float(
+                    f1_score(
+                        y_test, prediction, average="weighted", zero_division=0
+                    )
+                ),
+                "data_rows": len(train) + len(test),
+                "train_rows": len(train),
+                "test_rows": len(test),
+                "low_price_threshold_billion": low_threshold,
+                "high_price_threshold_billion": high_threshold,
+            }
+        )
         matrix = confusion_matrix(y_test, prediction, labels=CLASS_LABELS)
-        for true_index, true_label in enumerate(CLASS_LABELS):
-            for predicted_index, predicted_label in enumerate(CLASS_LABELS):
-                confusion_rows.append(
-                    {
-                        "model": name,
-                        "true_label": true_label,
-                        "predicted_label": predicted_label,
-                        "count": int(matrix[true_index, predicted_index]),
-                    }
-                )
+        confusion_rows.extend(
+            {
+                "model": name,
+                "true_label": true_label,
+                "predicted_label": predicted_label,
+                "count": int(matrix[true_index, predicted_index]),
+            }
+            for true_index, true_label in enumerate(CLASS_LABELS)
+            for predicted_index, predicted_label in enumerate(CLASS_LABELS)
+        )
         fitted_models[name] = estimator
 
     best_name = max(
-        rows,
-        key=lambda row: (row["cv_f1_weighted"], row["cv_accuracy"]),
+        rows, key=lambda row: (row["cv_f1_weighted"], row["cv_accuracy"])
     )["model"]
     return rows, confusion_rows, fitted_models[best_name]
 
 
+def _save_regression_figures(
+    results: list[dict[str, Any]],
+    best_model: TransformedTargetRegressor,
+    test: pd.DataFrame,
+    prediction: pd.Series,
+) -> None:
+    names = [row["model"] for row in results]
+    metrics = [
+        ("test_mae", "MAE (tỷ VNĐ)", "04_mae.png"),
+        ("test_rmse", "RMSE (tỷ VNĐ)", "04_rmse.png"),
+        ("test_r2", "R²", "04_r2.png"),
+    ]
+    for metric, title, filename in metrics:
+        fig, ax = plt.subplots(figsize=(8, 4.5))
+        values = [row[metric] for row in results]
+        bars = ax.bar(names, values, color="#4472C4")
+        ax.set_title(f"So sánh mô hình hồi quy – {title}")
+        ax.set_ylabel(title)
+        ax.tick_params(axis="x", rotation=18)
+        if metric == "test_r2":
+            ax.set_ylim(min(0, min(values) - 0.05), 1)
+        for bar, value in zip(bars, values):
+            ax.annotate(
+                f"{value:.3f}",
+                (bar.get_x() + bar.get_width() / 2, bar.get_height()),
+                xytext=(0, 4),
+                textcoords="offset points",
+                ha="center",
+                fontsize=8,
+            )
+        fig.tight_layout()
+        fig.savefig(os.path.join(FIGURE_DIR, filename), dpi=150)
+        plt.close(fig)
+
+    actual = test[TARGET_REG].reset_index(drop=True)
+    predicted = prediction.reset_index(drop=True)
+    sample = pd.DataFrame({"actual": actual, "predicted": predicted}).sample(
+        n=min(5000, len(actual)), random_state=RANDOM_STATE
+    )
+    upper = float(max(sample["actual"].max(), sample["predicted"].max()))
+    lower = float(min(sample["actual"].min(), sample["predicted"].min()))
+    fig, ax = plt.subplots(figsize=(6.5, 6))
+    ax.scatter(sample["actual"], sample["predicted"], alpha=0.25, s=12)
+    ax.plot([lower, upper], [lower, upper], color="red", linestyle="--")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel("Giá thực tế (tỷ VNĐ)")
+    ax.set_ylabel("Giá dự đoán (tỷ VNĐ)")
+    ax.set_title("Giá thực tế và dự đoán – mô hình hồi quy tốt nhất")
+    ax.text(
+        0.04,
+        0.96,
+        type(best_model.regressor_.named_steps["model"]).__name__,
+        transform=ax.transAxes,
+        va="top",
+    )
+    fig.tight_layout()
+    fig.savefig(
+        os.path.join(FIGURE_DIR, "04_gia_thuc_te_du_doan.png"),
+        dpi=150,
+    )
+    plt.close(fig)
+
+
+def _save_classification_figures(
+    results: list[dict[str, Any]],
+    confusion_rows: list[dict[str, Any]],
+) -> None:
+    metrics = [
+        ("test_accuracy", "Accuracy"),
+        ("test_precision_weighted", "Precision"),
+        ("test_recall_weighted", "Recall"),
+        ("test_f1_weighted", "F1"),
+    ]
+    names = [row["model"] for row in results]
+    positions = np.arange(len(names))
+    width = 0.19
+    fig, ax = plt.subplots(figsize=(9, 5))
+    for index, (column, label) in enumerate(metrics):
+        values = [row[column] for row in results]
+        bars = ax.bar(
+            positions + (index - 1.5) * width,
+            values,
+            width,
+            label=label,
+        )
+        ax.bar_label(bars, fmt="%.2f", fontsize=7, padding=1)
+    ax.set_xticks(positions, names)
+    ax.set_ylim(0, 1)
+    ax.set_ylabel("Điểm số")
+    ax.set_title("So sánh mô hình phân lớp trên tập test")
+    ax.legend(ncols=4)
+    fig.tight_layout()
+    fig.savefig(
+        os.path.join(FIGURE_DIR, "05_so_sanh_mo_hinh.png"),
+        dpi=150,
+    )
+    plt.close(fig)
+
+    best_name = max(
+        results, key=lambda row: (row["cv_f1_weighted"], row["cv_accuracy"])
+    )["model"]
+    best_matrix = pd.DataFrame(
+        [
+            [
+                next(
+                    row["count"]
+                    for row in confusion_rows
+                    if row["model"] == best_name
+                    and row["true_label"] == true_label
+                    and row["predicted_label"] == predicted_label
+                )
+                for predicted_label in CLASS_LABELS
+            ]
+            for true_label in CLASS_LABELS
+        ],
+        index=CLASS_LABELS,
+        columns=CLASS_LABELS,
+    )
+    fig, ax = plt.subplots(figsize=(6.5, 5.5))
+    image = ax.imshow(best_matrix.to_numpy(), cmap="Blues")
+    ax.set_xticks(range(len(CLASS_LABELS)), CLASS_LABELS)
+    ax.set_yticks(range(len(CLASS_LABELS)), CLASS_LABELS)
+    ax.set_xlabel("Nhãn dự đoán")
+    ax.set_ylabel("Nhãn thực tế")
+    ax.set_title(f"Ma trận nhầm lẫn – {best_name}")
+    midpoint = best_matrix.to_numpy().max() / 2
+    for row_index in range(len(CLASS_LABELS)):
+        for column_index in range(len(CLASS_LABELS)):
+            value = best_matrix.iat[row_index, column_index]
+            ax.text(
+                column_index,
+                row_index,
+                f"{value:,}",
+                ha="center",
+                va="center",
+                color="white" if value > midpoint else "black",
+            )
+    fig.colorbar(image, ax=ax, label="Số tin")
+    fig.tight_layout()
+    fig.savefig(
+        os.path.join(FIGURE_DIR, "05_ma_tran_nham_lan.png"),
+        dpi=150,
+    )
+    plt.close(fig)
+
+
+def _save_results(results: list[dict[str, Any]], tasks: set[str]) -> None:
+    new_results = pd.DataFrame(results)
+    if os.path.exists(RESULTS_PATH):
+        previous = pd.read_csv(RESULTS_PATH)
+        previous = previous[~previous["task"].isin(tasks)]
+        new_results = pd.concat([previous, new_results], ignore_index=True)
+    new_results.to_csv(RESULTS_PATH, index=False, encoding="utf-8-sig")
+
+
 def run_experiments(
     task: str = "all",
-    data_path: str = DATA_PATH,
-    max_rows: int | None = None,
-    cv_sample_size: int = 10_000,
+    cv_sample_size: int = DEFAULT_CV_SAMPLE_SIZE,
 ) -> pd.DataFrame:
-    """Chạy mô hình; `max_rows` dùng để thử nhanh trên mẫu dữ liệu sạch."""
+    """Đánh giá trên train/test đầy đủ; 5-fold CV dùng mẫu phân tầng của train."""
     if task not in {"all", "regression", "classification"}:
         raise ValueError("task phải là 'all', 'regression' hoặc 'classification'.")
     if cv_sample_size < CV_FOLDS:
         raise ValueError(f"cv_sample_size phải từ {CV_FOLDS} trở lên.")
 
-    X, y = _load_features(data_path)
-    if max_rows is not None:
-        if max_rows < 10:
-            raise ValueError("max_rows phải từ 10 trở lên.")
-        if len(y) > max_rows:
-            sampled = X.assign(_target=y).sample(
-                n=max_rows, random_state=RANDOM_STATE
-            )
-            y = sampled.pop("_target").reset_index(drop=True)
-            X = sampled.reset_index(drop=True)
-
-    X_train, X_test, y_train_price, y_test_price = train_test_split(
-        X, y, test_size=0.2, random_state=RANDOM_STATE
-    )
-
+    train, test = _validate_split(*load_split())
+    os.makedirs(FIGURE_DIR, exist_ok=True)
+    os.makedirs(MODEL_DIR, exist_ok=True)
+    tasks = {"regression", "classification"} if task == "all" else {task}
     results: list[dict[str, Any]] = []
     confusion_rows: list[dict[str, Any]] = []
-    models_to_save: dict[str, Pipeline] = {}
-    tasks = ["regression", "classification"] if task == "all" else [task]
 
     if "regression" in tasks:
-        regression_rows, best_regressor = _evaluate_regression(
-            X_train, X_test, y_train_price, y_test_price, cv_sample_size
+        regression_rows, best_regressor, best_prediction = _regression_results(
+            train, test, cv_sample_size
         )
         results.extend(regression_rows)
-        models_to_save["best_regressor.joblib"] = best_regressor
+        _save_regression_figures(
+            regression_rows, best_regressor, test, best_prediction
+        )
+        joblib.dump(best_regressor, os.path.join(MODEL_DIR, "best_regressor.joblib"))
 
     if "classification" in tasks:
-        y_train_class, y_test_class, thresholds = _classify_prices(
-            y_train_price, y_test_price
-        )
-        classification_rows, confusion, best_classifier = _evaluate_classification(
-            X_train, X_test, y_train_class, y_test_class, cv_sample_size
-        )
-        for row in classification_rows:
-            row["low_price_threshold_billion"] = thresholds[0]
-            row["high_price_threshold_billion"] = thresholds[1]
+        (
+            classification_rows,
+            confusion_rows,
+            best_classifier,
+        ) = _classification_results(train, test, cv_sample_size)
         results.extend(classification_rows)
-        confusion_rows.extend(confusion)
-        models_to_save["best_classifier.joblib"] = best_classifier
-
-    for row in results:
-        row["data_rows"] = len(y)
-        row["train_rows"] = len(y_train_price)
-        row["test_rows"] = len(y_test_price)
-
-    current_results = pd.DataFrame(results)
-    os.makedirs(os.path.dirname(RESULTS_PATH), exist_ok=True)
-    if os.path.exists(RESULTS_PATH):
-        previous = pd.read_csv(RESULTS_PATH)
-        previous = previous[~previous["task"].isin(tasks)]
-        current_results = pd.concat([previous, current_results], ignore_index=True)
-    current_results.to_csv(RESULTS_PATH, index=False, encoding="utf-8-sig")
-
-    if confusion_rows:
+        _save_classification_figures(classification_rows, confusion_rows)
+        joblib.dump(
+            best_classifier, os.path.join(MODEL_DIR, "best_classifier.joblib")
+        )
         new_confusion = pd.DataFrame(confusion_rows)
         if os.path.exists(CONFUSION_PATH):
             previous_confusion = pd.read_csv(CONFUSION_PATH)
@@ -394,10 +567,7 @@ def run_experiments(
             )
         new_confusion.to_csv(CONFUSION_PATH, index=False, encoding="utf-8-sig")
 
-    os.makedirs(MODEL_DIR, exist_ok=True)
-    for filename, model in models_to_save.items():
-        joblib.dump(model, os.path.join(MODEL_DIR, filename))
-
+    _save_results(results, tasks)
     return pd.DataFrame(results)
 
 
@@ -407,35 +577,23 @@ def main() -> None:
         "--task",
         choices=["all", "regression", "classification"],
         default="all",
-        help="loại bài toán cần chạy",
-    )
-    parser.add_argument(
-        "--data",
-        default=DATA_PATH,
-        help="CSV dữ liệu sạch (mặc định: data/processed/hanoi_clean.csv)",
-    )
-    parser.add_argument(
-        "--max-rows",
-        type=int,
-        help="giới hạn số dòng để thử nhanh; bỏ trống để dùng toàn bộ dữ liệu",
     )
     parser.add_argument(
         "--cv-sample-size",
         type=int,
-        default=10_000,
-        help="số dòng tối đa dùng cho 5-fold CV để kiểm soát thời gian chạy",
+        default=DEFAULT_CV_SAMPLE_SIZE,
+        help="Số dòng train phân tầng tối đa dùng cho 5-fold CV; mô hình vẫn fit toàn bộ train.",
     )
     args = parser.parse_args()
 
     results = run_experiments(
         task=args.task,
-        data_path=args.data,
-        max_rows=args.max_rows,
         cv_sample_size=args.cv_sample_size,
     )
     print(results.to_string(index=False))
     print(f"\nĐã lưu kết quả: {RESULTS_PATH}")
-    print(f"Đã lưu mô hình tốt nhất trong: {MODEL_DIR}")
+    print(f"Đã lưu biểu đồ: {FIGURE_DIR}")
+    print(f"Đã lưu mô hình tốt nhất: {MODEL_DIR}")
 
 
 if __name__ == "__main__":
