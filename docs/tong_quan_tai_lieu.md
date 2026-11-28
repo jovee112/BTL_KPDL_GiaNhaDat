@@ -6,7 +6,7 @@ Nguồn cho mục 2.1 trong `docs/BaoCao_TV4_Chuong2-6_TLTK.docx`. Thông tin tr
 
 | # | Bài | Dữ liệu | Phương pháp | Kết quả | Mức xác minh |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Tran, Le, Phuong, Nguyen (2025), *Risk Governance and Control* 15(1), doi:10.22495/rgcv15i1p3 | 78.704 giao dịch BĐS Hà Nội | LR và biến thể; RF, GB, KNN, bagged CART; MAE, RMSE, R², k-fold CV | Nhóm nâng cao tốt hơn, RF tốt nhất (tóm tắt không có số) | Tóm tắt |
+| 1 | Tran, Le, Phuong, Nguyen (2025), *Risk Governance and Control* 15(1): 27–36, doi:10.22495/rgcv15i1p3 | 78.704 giao dịch BĐS Hà Nội | LR và biến thể; RF, GB, KNN, bagged CART; MAE, RMSE, R², k-fold CV | Nhóm nâng cao tốt hơn, RF tốt nhất (tóm tắt không có số) | Tóm tắt |
 | 2 | Ha, Nguyen, Pham, Nguyen (2025), *Int. Real Estate Rev.* 28(4): 505–527, doi:10.53383/100412 | 28.156 tin đăng alonhadat.com.vn + mật độ dân số, GRDP | LR, Ridge, Lasso, ElasticNet, SVR, RF, XGBoost, LightGBM, CatBoost, RANSAC, Huber, Theil–Sen, MLP; SHAP | Toàn quốc: CatBoost R² 0,510 (LR −0,171); Hà Nội: XGBoost R² 0,691 (train 8.748 / test 828); TP.HCM: RF R² 0,623 | Toàn văn (Bảng 2–4) |
 | 3 | Tran H. T. M. et al. (2024), KSE 2024, pp. 1–6, doi:10.1109/KSE63888.2024.11063561 | Tin quảng cáo căn hộ TP.HCM | RF, CatBoost, GB, LightGBM; MAE, RMSE, R² | Diện tích, quận, phường, đường ảnh hưởng mạnh nhất | Tóm tắt |
 | 4 | Park, Bae (2015), *Expert Syst. Appl.* 42(6): 2928–2934, doi:10.1016/j.eswa.2014.11.040 | 5.359 townhouse Fairfax County (MLS) | Phân lớp: C4.5, RIPPER, Naïve Bayes, AdaBoost | RIPPER chính xác nhất | Tóm tắt |
@@ -14,7 +14,7 @@ Nguồn cho mục 2.1 trong `docs/BaoCao_TV4_Chuong2-6_TLTK.docx`. Thông tin tr
 
 ## Còn cần kiểm tra
 
-- [1] Crossref chỉ có trang đầu (27), chưa có trang cuối nên trích dẫn đang bỏ số trang. Tác giả thứ ba Crossref ghi given = "Ta Thu", family = "Phuong" → đang viết "T. T. Phuong"; nếu tên đúng là Tạ Thu Phương thì sửa theo bản gốc trên trang tạp chí.
+- [1] Trang 27–36 và tên tác giả "Phuong, T. T." lấy từ mục "How to cite this paper" trên trang tạp chí (Crossref chỉ có trang đầu).
 - [3] Crossref ghi tác giả thứ ba là Hoang Nam K. Nguyen, OpenAlex ghi Van Hoang Nguyen → nên mở IEEE Xplore để chốt.
 - [5] Bài đăng trực tuyến 19/10/2020, in trong số năm 2021 (vol. 38).
 - Bài giảng của thầy trong TLTK chưa có năm.
