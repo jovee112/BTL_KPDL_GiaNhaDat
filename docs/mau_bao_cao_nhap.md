@@ -144,7 +144,7 @@ Bảng 4.2 – Các bước làm sạch (nguồn: `reports/preprocess_log.csv`)
 | 8. Chuẩn hóa đơn vị | 101.842 | 101.842 | 0 | giá → tỷ VNĐ, thêm giá/m² (triệu) |
 
 - Kết quả: **101.842 tin sạch** (`data/processed/hanoi_clean.csv`).
-- Hình 4.5: `02_so_tin_qua_cac_buoc.png`; Hình 4.6: `02_phan_bo_gia_truoc_sau.png`; Hình 4.7: `02_gia_m2_truoc_sau_iqr.png`; Hình 4.8: `02_nguong_dien_tich_gia_m2.png`; Hình 4.9: `02_ty_le_thieu_truoc_sau.png`.
+- Hình 4.5: `02_so_tin_qua_cac_buoc.png`; Hình 4.6: `02_nguong_dien_tich_gia_m2.png`; Hình 4.7: `02_gia_m2_truoc_sau_iqr.png`; Hình 4.8: `02_ty_le_thieu_truoc_sau.png`; Hình 4.9: `02_phan_bo_gia_truoc_sau.png`.
 - [TODO: giải thích lý do từng ngưỡng, ví dụ 1–2 tin lỗi điển hình.]
 
 ### 4.4. Biến đổi dữ liệu, rời rạc hóa và chia train/test (Phúc)

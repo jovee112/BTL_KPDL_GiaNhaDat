@@ -88,7 +88,53 @@ Mẫu một mục (mới nhất ở cuối file):
   - 92% số tin nằm ở 11 quận nội thành; Phú Xuyên chỉ còn 2 tin.
   - Trung vị dùng để điền thiếu được tính trước khi chia train/test (rò rỉ nhẹ).
 
+## 28/11 – Kiểm tra các nhánh và tiến độ thành viên
+- **Làm gì:** fetch và so sánh các nhánh `eda`, `model`, `app` với `dev`; đọc nhật ký từng người; gộp thử (`git merge-tree`) để tìm xung đột trước khi gộp thật.
+- **Phát hiện:**
+  - Bản `train.py` đầu tiên của TV3 chỉ chạy trên 5.000 dòng và tự chia train/test từ `hanoi_clean.csv`, nên ngưỡng phân khúc lệch với TV2 (8,5/15,79 so với 8,45/15,50 tỷ).
+  - TV4 sửa `train.py`, notebook 04–05 và 2 file kết quả, tức là sửa phần của TV3 (commit `b6f2790`, `e8439c4`). Cùng lúc đó TV3 tự viết lại `train.py`, nên có 2 bộ số liệu khác nhau và gộp `model` với `app` bị xung đột 11 file.
+- **Quyết định:**
+  - `train.py` là phần của TV3, nên TV3 chốt bản cuối. TV3 chọn bản của TV4 (CV 5-fold trên toàn bộ train, thêm `ward_name`, lưu mô hình dạng dict có nén) và giữ hai hàm vẽ biểu đồ của mình (commit `de8c637`).
+  - TV4 gộp `dev` vào `app`, lấy bản của `dev` cho 11 file xung đột và sửa `tests/test_train.py` theo `train.py` mới, không sửa `train.py`.
+  - Nhắc cả nhóm: thấy lỗi ở phần người khác thì nhắn người đó, không tự sửa.
+
+## 28/11 – Quyết định về tin trùng
+- **Phát hiện (TV4 báo):** còn 4.012 tin trùng mọi thuộc tính, chỉ khác tiêu đề (cùng căn đăng lại). 6,3% tập test có bản sao trong train. Bỏ các tin này thì MAE của RF tăng từ 3,73 lên 3,86 tỷ.
+- **Quyết định:** giữ nguyên dữ liệu và ghi vào phần Hạn chế của báo cáo. Lý do: sửa lúc này phải chạy lại cả chuỗi (train/test, ngưỡng phân khúc, K-means, 7 mô hình, app, báo cáo) trong khi chỉ còn 1 ngày, mà sai số chỉ thay đổi khoảng 0,13 tỷ. Test tương ứng trong `tests/test_data.py` giữ `xfail`.
+
+## 28/11 – Gộp code của cả nhóm vào `dev`
+- **Làm gì:** gộp lần lượt 3 nhánh vào `dev` (`--no-ff`) và push:
+  1. `eda` (TV2), commit `79afc47`: không xung đột; `load_split()` đọc đúng 81.473 / 20.369 dòng.
+  2. `model` (TV3), commit `f7eac07`: không xung đột; `train.py` biên dịch và import được.
+  3. `app` (TV4), commit `247ed06`: không xung đột; `pytest` 57 đạt, 8 bỏ qua (thiếu `.joblib`), 1 xfail.
+- **Kết quả:**
+  - `dev` có đủ code của 4 người; `eda`, `model`, `app` không còn commit nào chưa gộp.
+  - Số liệu chính thức (`reports/results.csv`): Random Forest test MAE 3,415 tỷ, RMSE 8,804, R² 0,866; ID3 test Accuracy 0,777, F1 0,776.
+  - Cài `pytest` vào `.venv`.
+
+## 28/11 – Mẫu báo cáo và cập nhật tiến độ
+- **Làm gì:**
+  - Viết `docs/mau_bao_cao_nhap.md`: dàn ý theo kế hoạch, tên người viết từng mục, bảng số liệu chính thức lấy từ `reports/*.csv`, tên file hình cho từng mục, các chỗ `[TODO]`.
+  - Sửa mục Tiến độ trong `CLAUDE.md`: bỏ dòng giao TV1 bỏ tin trùng (TV4 thêm, trái với quyết định ở trên), thêm phân công bản nháp và lịch 29/11.
+  - Nhắn cả nhóm pull `dev` và nộp bản nháp trước 11h ngày 29/11.
+- **Kết quả:** commit `2024d90` (mẫu báo cáo), `fbe9496` (CLAUDE.md).
+
+## 28/11 – Viết báo cáo Chương 1 và mục 4.1–4.3
+- **Làm gì:**
+  - Chương 1 (5 trang): lý do chọn đề tài, mục tiêu, 3 câu hỏi nghiên cứu (nối sang H1–H4 ở Chương 3), phát biểu 3 bài toán (Bảng 1.1), phạm vi, quy trình 7 bước (Bảng 1.2), cấu trúc báo cáo.
+  - Mục 4.1–4.3 (10 trang, 9 hình, 2 bảng): nguồn dữ liệu, mô tả dữ liệu thô (Bảng 4.1), 8 bước làm sạch (Bảng 4.2), mỗi bước có lý do và phương án đã thử rồi bỏ.
+- **Quyết định:**
+  - Dùng file Word của TV4 làm khuôn (Times New Roman 13, Heading 1–3, lề, kiểu bảng) để ghép không phải chỉnh định dạng.
+  - Trích dẫn theo số trong danh sách TLTK của TV4; khi ghép sẽ đánh lại theo thứ tự xuất hiện.
+  - Đổi thứ tự Hình 4.6–4.9 trong mẫu báo cáo cho khớp thứ tự xuất hiện; TV2 vẫn bắt đầu từ Hình 4.10, Bảng 4.3.
+  - Ghi rõ 2 hạn chế của dữ liệu ngay trong 4.3 (4.012 tin trùng chỉ khác tiêu đề; trung vị điền thiếu tính trước khi chia train/test) để dùng lại ở Kết luận.
+- **Cần kiểm tra:** tên 7 bước trong Bảng 1.2 so với hướng dẫn "Thực hành BTL" của thầy; con số "hơn 3,5 triệu tin, 06/2025–03/2026" trên trang Hugging Face.
+- **Kết quả:** `docs/BaoCao_TV1_Chuong1.docx`, `docs/BaoCao_TV1_Chuong4_4.1-4.3.docx`; mở bằng Word, xuất PDF kiểm tra bố cục. Commit `cf0fcd0`.
+
 ## Việc tiếp theo
-- [ ] Gộp `dev` vào `main` khi ổn định
-- [ ] Ghép code của TV2–TV4, chạy lại toàn bộ từ đầu
-- [ ] Báo cáo: chương 1, mục thu thập + tiền xử lý (chương 4), kết luận
+- [x] Ghép code của TV2–TV4 vào `dev`
+- [x] Báo cáo: Chương 1, mục 4.1–4.3
+- [ ] Báo cáo: bìa, lời cảm ơn, kết luận (có mục Hạn chế về tin trùng và rò rỉ trung vị)
+- [ ] 29/11: ghép báo cáo, đọc chéo, chạy lại toàn bộ code từ bản clone sạch
+- [ ] Gộp `dev` vào `main`
+- [ ] 29/11 tối: nén thư mục, nộp
