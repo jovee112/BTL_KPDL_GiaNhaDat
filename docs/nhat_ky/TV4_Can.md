@@ -26,3 +26,8 @@ Ghi ngắn 3–5 dòng sau mỗi việc nhỏ. Mục mới nhất ở cuối fil
 - **Kết quả:**
   - Chạy thử bằng `streamlit.testing`, cả khi có và khi chưa có mô hình: không lỗi ở các trường hợp biên (15 m², 500 m², huyện ít tin, để trống mọi trường).
   - Tự tạo mô hình trên máy bằng `train.py` với toàn bộ 101.842 dòng (RF: MAE trên test 3,57 tỷ, R² 0,831; ID3: F1 0,778) và K-means như notebook 06. 6 căn lấy ngẫu nhiên trong `test.csv` đều dự đoán đúng phân khúc.
+
+## 28/11 – Cập nhật README
+- **Làm gì:** sửa phần cài đặt sang `.venv` (Python 3.12), thêm bảng thứ tự chạy `features.py` → `train.py` → notebook 06 → app, mô tả cách dùng web demo; cập nhật cấu trúc thư mục.
+- **Quyết định:** ghi rõ `models/` không có trên GitHub nên mỗi máy phải tự chạy bước 6–7; nêu cách thử nhanh `--max-rows 5000`.
+- **Kết quả:** `README.md`.
