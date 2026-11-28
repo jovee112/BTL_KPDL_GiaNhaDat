@@ -4,9 +4,9 @@ Cách chạy (từ thư mục gốc dự án):
     streamlit run app/app.py
 
 Nhập thông tin một căn nhà → app trả về:
-  1. Giá dự đoán (tỷ VNĐ) từ mô hình hồi quy     models/best_regressor.joblib  (TV3, src/train.py)
-  2. Phân khúc giá Thấp / Trung bình / Cao        models/best_classifier.joblib (TV3, src/train.py)
-  3. Cụm K-means                                  models/kmeans.joblib          (TV2, notebook 06)
+  1. Giá dự đoán (tỷ VNĐ) từ mô hình hồi quy     models/best_regressor.joblib  (src/train.py)
+  2. Phân khúc giá Thấp / Trung bình / Cao        models/best_classifier.joblib (src/train.py)
+  3. Cụm K-means                                  models/kmeans.joblib          (notebooks/06_phan_cum.ipynb)
 
 Nếu chưa có file .joblib, app vẫn chạy với phương án tạm:
   - Giá   = diện tích × trung vị giá/m² của quận (tính trên train)
@@ -116,7 +116,7 @@ def build_input(ref, district, ward, area, values, is_commercial) -> pd.DataFram
     """Tạo DataFrame 1 dòng chứa mọi cột mà các mô hình có thể dùng.
 
     Pipeline của scikit-learn chọn cột theo tên nên cột thừa không gây lỗi. Trường "Không rõ"
-    (None) được điền trung vị theo quận và bật cờ *_missing = 1, giống cách TV1 tiền xử lý.
+    (None) được điền trung vị theo quận và bật cờ *_missing = 1, giống bước tiền xử lý (src/preprocess.py).
     """
     row = {"district_name": district, "ward_name": ward or UNKNOWN_WARD, "area": float(area),
            "is_commercial": int(is_commercial), "name": ""}

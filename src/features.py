@@ -15,7 +15,7 @@ Các bước:
  4. Chia train/test 80/20, phân tầng theo 10 nhóm phân vị của giá
  5. Rời rạc hóa giá thành 3 lớp Thấp / Trung bình / Cao theo phân vị 33%/66% của train
 
-Dùng lại trong code khác (TV3, TV4):
+Dùng lại trong src/train.py và app/app.py:
     from features import load_split, build_preprocessor, FEATURE_COLS, price_to_class
 """
 import os

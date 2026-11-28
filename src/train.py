@@ -4,7 +4,7 @@ Cách chạy (từ thư mục gốc dự án, sau khi đã chạy src/features.p
     python src/train.py                  # toàn bộ train/test
     python src/train.py --max-rows 5000  # thử nhanh
 
-Dùng chung tập train/test và ngưỡng phân khúc của src/features.py (TV2):
+Dùng chung tập train/test và ngưỡng phân khúc của src/features.py:
   - Đầu vào : data/processed/train.csv, test.csv (80/20, random_state=42)
   - Hồi quy : học trên ln(giá) qua TransformedTargetRegressor, dự đoán và đánh giá theo tỷ VNĐ
   - Phân lớp: nhãn price_class có sẵn (ngưỡng phân vị 33%/66% của train)

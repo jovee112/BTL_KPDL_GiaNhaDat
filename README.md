@@ -24,7 +24,7 @@ src/               load_data.py, preprocess.py, features.py, train.py
 models/            mô hình đã huấn luyện *.joblib (không đẩy lên GitHub, phải tự tạo)
 reports/           bảng kết quả *.csv; reports/figures/ chứa biểu đồ cho báo cáo
 app/app.py         web demo Streamlit
-docs/              báo cáo, nhật ký công việc (docs/nhat_ky/)
+docs/              báo cáo hoàn chỉnh (BaoCao_KPDL_HoanChinh.docx)
 ```
 
 ## Cài đặt

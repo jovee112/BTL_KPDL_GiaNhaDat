@@ -64,9 +64,9 @@ def test_split_co_du_cot_mo_hinh_va_khong_co_tieu_de(split):
 
 
 @pytest.mark.xfail(strict=True, reason=(
-    "Lỗi dữ liệu đã biết (28/11): 4.012 tin trùng mọi thuộc tính, chỉ khác tiêu đề (cùng căn "
-    "đăng lại) → 6,3% tập test có bản sao trong train. Ảnh hưởng: RF MAE 3,73 → 3,86 tỷ, "
-    "KNN accuracy 0,756 → 0,747 khi bỏ các căn này. Chờ TV1 bỏ trùng không xét tiêu đề."))
+    "Lỗi dữ liệu đã biết: 4.012 tin trùng mọi thuộc tính, chỉ khác tiêu đề (cùng căn đăng lại) "
+    "→ 6,3% tập test có bản sao trong train. Nhóm giữ nguyên dữ liệu và ghi nhận ở phần Hạn chế "
+    "của báo cáo (bỏ các căn này với Random Forest chưa dùng phường/xã: MAE 3,73 → 3,86 tỷ)."))
 def test_split_khong_trung_dong_giua_train_va_test(split):
     train, test = split
     key = ["district_name", "ward_name", "area", "floor_count", "frontage_width",
