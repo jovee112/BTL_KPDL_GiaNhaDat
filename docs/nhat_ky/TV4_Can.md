@@ -48,3 +48,14 @@ Ghi ngắn 3–5 dòng sau mỗi việc nhỏ. Mục mới nhất ở cuối fil
   - CV chọn **Random Forest** (test MAE 3,42 tỷ, RMSE 8,80, R² 0,866) và **ID3** (test Accuracy 0,777, F1 0,776).
   - File RF còn 93 MB. App chạy lại không lỗi; căn Mê Linh 500 m² từ 209 giảm còn 109 triệu/m².
   - Cần báo TV3 xem lại trước khi gộp vào `dev`.
+
+## 28/11 – Ảnh giao diện, tổng quan tài liệu, viết Chương 2.1, Chương 6, TLTK
+- **Làm gì:** chụp 4 ảnh giao diện app (`reports/figures/07_app_*.png`) và vẽ sơ đồ kiến trúc (`07_kien_truc_app.png`); tìm và xác minh bài báo (`docs/tong_quan_tai_lieu.md`); viết `docs/BaoCao_TV4_Chuong2-6_TLTK.docx` gồm mục 2.1, Chương 6 và TLTK (18 tài liệu, IEEE).
+- **Phát hiện / vấn đề:**
+  - Trên toàn bộ tập test, sai số tương đối trung vị của giá dự đoán là 12,1%. Xếp phân khúc theo giá dự đoán của RF đúng 79,4%, cao hơn ID3 (77,7%).
+  - Căn ở P. Cửa Nam, Q. Hoàn Kiếm bị dự đoán thấp 44,4% (11,78 so với 21,2 tỷ) → đưa vào báo cáo làm ví dụ hạn chế (thiếu vị trí chi tiết).
+  - ID3 không giới hạn độ sâu nên xác suất phân khúc gần như luôn là 0% hoặc 100%.
+- **Quyết định:**
+  - Chọn 5 bài: 3 bài Việt Nam (Tran 2025 – Hà Nội; Ha 2025 – có số liệu riêng Hà Nội; Tran 2024 – KSE, TP.HCM) và 2 bài quốc tế (Park & Bae 2015 – phân lớp; Ho 2021 – RF/GBM). Mọi trích dẫn đối chiếu Crossref; chỉ ghi số liệu đã thấy trong bài hoặc tóm tắt.
+  - App: bỏ emoji ở tiêu đề, xác suất phân khúc hiển thị theo thứ tự Thấp → Cao, tên cột kết quả bằng tiếng Việt.
+- **Kết quả:** file Word đã sẵn sàng để TV1 ghép. Còn chờ bổ sung: trang cuối bài [1], năm của bài giảng.
