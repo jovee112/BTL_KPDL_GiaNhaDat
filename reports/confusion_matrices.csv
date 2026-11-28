@@ -1,0 +1,28 @@
+﻿model,true_label,predicted_label,count
+ID3,Thấp,Thấp,244
+ID3,Thấp,Trung bình,103
+ID3,Thấp,Cao,11
+ID3,Trung bình,Thấp,68
+ID3,Trung bình,Trung bình,174
+ID3,Trung bình,Cao,77
+ID3,Cao,Thấp,5
+ID3,Cao,Trung bình,65
+ID3,Cao,Cao,253
+Naive Bayes,Thấp,Thấp,199
+Naive Bayes,Thấp,Trung bình,93
+Naive Bayes,Thấp,Cao,66
+Naive Bayes,Trung bình,Thấp,91
+Naive Bayes,Trung bình,Trung bình,102
+Naive Bayes,Trung bình,Cao,126
+Naive Bayes,Cao,Thấp,53
+Naive Bayes,Cao,Trung bình,75
+Naive Bayes,Cao,Cao,195
+KNN,Thấp,Thấp,235
+KNN,Thấp,Trung bình,102
+KNN,Thấp,Cao,21
+KNN,Trung bình,Thấp,78
+KNN,Trung bình,Trung bình,163
+KNN,Trung bình,Cao,78
+KNN,Cao,Thấp,24
+KNN,Cao,Trung bình,74
+KNN,Cao,Cao,225
