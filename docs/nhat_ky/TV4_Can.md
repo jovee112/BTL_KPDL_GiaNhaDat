@@ -85,3 +85,19 @@ Ghi ngắn 3–5 dòng sau mỗi việc nhỏ. Mục mới nhất ở cuối fil
   - 1 dòng giá/m² lệch 0,02 do làm tròn, không đáng kể.
 - **Quyết định:** không tự sửa dữ liệu (phần của TV1); đánh dấu test trùng lặp là `xfail(strict=True)`, khi TV1 sửa xong test sẽ báo để gỡ dấu. Thêm `pytest` vào `requirements.txt`, hướng dẫn chạy test vào README.
 - **Kết quả:** `pytest`: 64 đạt, 1 xfail, khoảng 22 giây; `pytest -m "not slow"`: khoảng 9 giây.
+
+## 28/11 – Gộp `origin/dev` vào `app`, sửa test, cập nhật Chương 6 và README theo mô hình chốt của TV3
+- **Làm gì:** gộp `origin/dev` (TV1 đã gộp `model`, TV3 chốt `train.py` ở commit `de8c637`) vào `app`; sửa `tests/test_train.py` theo API mới; huấn luyện lại mô hình trên máy; chụp lại 4 ảnh `07_app_*`, thêm phường/xã vào sơ đồ `07_kien_truc_app.png`; cập nhật Chương 6, 1 dòng bảng mục 2.1, TLTK và README.
+- **Phát hiện / vấn đề:**
+  - Xung đột ở `train.py`, notebook 04–05, `results.csv`, `confusion_matrices.csv`, 6 biểu đồ 04, 05.
+  - 6 test hỏng: test gọi `train.load_split`, `_validate_split`, `_cv_sample` theo bản cũ; 1 test hỏng vì mô hình trên máy là bản cũ (KNN).
+  - Chạy lại `train.py` trên máy này cho kết quả lệch ở chữ số thập phân thứ 4–5 so với `results.csv` của TV3 (ví dụ XGBoost test MAE 4,199 so với 4,202); mô hình được chọn không đổi.
+- **Quyết định:**
+  - Giải xung đột bằng bản `origin/dev` (TV3 là chủ file, TV1 đã gộp); không sửa `train.py`.
+  - Test: `_load_split(max_rows)` thay `load_split`, `_cv_sample(..., stratify=...)`; bỏ test `_validate_split` (hàm đã bỏ), thay bằng test `_load_split` báo lỗi khi thiếu cột và kiểm tra `max_rows`.
+  - Giữ `results.csv` và biểu đồ 04, 05 của TV3, chỉ dùng mô hình vừa huấn luyện cho app và ảnh.
+  - Báo cáo: trích dẫn ID3 bằng Quinlan, chuyển lên [9]; Cover & Hart thành [10]; các tài liệu sau lùi một số.
+- **Kết quả:**
+  - Mô hình: **Random Forest** (test MAE 3,415 tỷ, RMSE 8,804, R² 0,866) và **ID3** (CV F1 0,770; test accuracy 0,777, F1 0,776).
+  - Toàn bộ test: sai số tương đối trung vị 12,1%; phân khúc theo giá dự đoán đúng 79,4%. Căn ở Cửa Nam vẫn bị dự đoán thấp 44,4% (phường chỉ có 35 tin train).
+  - `pytest`: 65 đạt, 1 xfail (tin trùng, chờ TV1).

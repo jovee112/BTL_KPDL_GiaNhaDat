@@ -66,13 +66,25 @@ Chạy theo đúng thứ tự (bước sau dùng kết quả của bước trư�
 - Notebook 04–05 gọi lại `train.py`, chạy notebook là ghi đè `reports/results.csv` và `models/`.
 - Chạy notebook bằng Jupyter/VS Code, hoặc dùng lệnh: `jupyter nbconvert --to notebook --execute --inplace notebooks/06_phan_cum.ipynb`.
 
+## Kết quả mô hình
+
+Tập test 20.369 tin (`reports/results.csv`); mô hình tốt nhất chọn theo 5-fold CV trên toàn bộ 81.473 tin train.
+
+| Bài toán | Mô hình được chọn | Kết quả trên tập test |
+| --- | --- | --- |
+| Hồi quy giá | Random Forest (học trên ln giá) | MAE 3,41 tỷ · RMSE 8,80 tỷ · R² 0,866 |
+| Phân lớp phân khúc | ID3 (cây quyết định, entropy) | Accuracy 0,777 · F1 0,776 |
+| Phân cụm | K-means, k = 4 | 4 cụm, hồ sơ trong `reports/cluster_profile.csv` |
+
+Đặc trưng dùng chung của `src/features.py` cộng thêm tên phường (`ward_name`).
+
 ## Chạy web demo
 
 ```bash
 streamlit run app/app.py
 ```
 
-Trình duyệt mở `http://localhost:8501`. Nhập quận/huyện, diện tích, số tầng, mặt tiền, số phòng, và chọn có phải nhà kinh doanh không. App trả về:
+Trình duyệt mở `http://localhost:8501`. Nhập quận/huyện, phường/xã (không bắt buộc), diện tích, số tầng, mặt tiền, số phòng, và chọn có phải nhà kinh doanh không. App trả về:
 
 - **Giá dự đoán** (tỷ VNĐ) và đơn giá (triệu VNĐ/m²), so với trung vị giá/m² của quận.
 - **Phân khúc giá** Thấp / Trung bình / Cao: theo mô hình phân lớp, và theo ngưỡng phân vị 33%/66% áp vào giá dự đoán.
