@@ -13,4 +13,49 @@ Ghi ngắn 3–5 dòng sau mỗi việc nhỏ. Mục mới nhất ở cuối fil
 - **Kết quả:** file, số liệu, commit
 -->
 
-_Chưa có mục nào._
+## 28/11 – Gộp `eda`, `model` vào `app` và dựng `app/app.py`
+- **Làm gì:** gộp nhánh `eda` (TV2) và `model` (TV3) vào `app`; viết web demo Streamlit: nhập quận, phường, diện tích, số tầng, mặt tiền, số phòng, cờ kinh doanh → giá dự đoán, phân khúc, cụm K-means; thêm tab hồ sơ 4 cụm và tab kết quả đánh giá mô hình.
+- **Phát hiện / vấn đề:**
+  - `train.py` (TV3) dùng `district_name` + `ward_name` và giá gốc; `features.py` (TV2) dùng `district` + `is_commercial` + `log_price`. Ngưỡng phân khúc của hai bên lệch nhau (8,5/15,79 tỷ so với 8,45/15,5 tỷ).
+  - Random Forest học trên giá gốc nên ngoại suy kém với nhà diện tích lớn ở huyện xa (vd Mê Linh 500 m² ra 209 triệu/m², trong khi trung vị của huyện là 56 triệu/m²).
+- **Quyết định:**
+  - Dựng 1 dòng đầu vào chứa đủ mọi cột của cả hai cách (`build_input`). Pipeline chọn cột theo tên nên app chạy được dù TV3 chốt đặc trưng theo cách nào. Mô hình có thể lưu dạng Pipeline hoặc dict `{pipeline, features, target}`; nếu `target = "log_price"` thì app lấy `exp()`.
+  - Trường "Không rõ": điền trung vị theo quận (tính trên train) và bật cờ `*_missing = 1`, giống tiền xử lý của TV1.
+  - Thiếu file `.joblib` thì app vẫn chạy: giá = diện tích × trung vị giá/m² của quận, phân khúc theo ngưỡng của `price_class_thresholds.csv`, cụm không hiển thị.
+  - Hiển thị cả phân khúc theo mô hình phân lớp và phân khúc theo giá dự đoán.
+- **Kết quả:**
+  - Chạy thử bằng `streamlit.testing`, cả khi có và khi chưa có mô hình: không lỗi ở các trường hợp biên (15 m², 500 m², huyện ít tin, để trống mọi trường).
+  - Tự tạo mô hình trên máy bằng `train.py` với toàn bộ 101.842 dòng (RF: MAE trên test 3,57 tỷ, R² 0,831; ID3: F1 0,778) và K-means như notebook 06. 6 căn lấy ngẫu nhiên trong `test.csv` đều dự đoán đúng phân khúc.
+
+## 28/11 – Cập nhật README
+- **Làm gì:** sửa phần cài đặt sang `.venv` (Python 3.12), thêm bảng thứ tự chạy `features.py` → `train.py` → notebook 06 → app, mô tả cách dùng web demo; cập nhật cấu trúc thư mục.
+- **Quyết định:** ghi rõ `models/` không có trên GitHub nên mỗi máy phải tự chạy bước 6–7; nêu cách thử nhanh `--max-rows 5000`.
+- **Kết quả:** `README.md`.
+
+## 28/11 – Sửa `train.py` (TV3) cho khớp `features.py` (TV2) và app
+- **Làm gì:** sửa `src/train.py` và notebook 04–05 để dùng chung train/test, đặc trưng và ngưỡng phân khúc của `features.py`; chạy lại 2 notebook trên toàn bộ dữ liệu, cập nhật `reports/results.csv`, `reports/confusion_matrices.csv`.
+- **Phát hiện / vấn đề:**
+  - `train.py` cũ tự chia train/test từ `hanoi_clean.csv`, nên tập test khác với tập dùng cho EDA và K-means. Ngưỡng phân khúc cũng khác (8,5/15,79 tỷ so với 8,45/15,5 tỷ).
+  - CV trên mẫu 10.000 dòng chọn XGBoost, nhưng khi học trên toàn bộ train thì Random Forest tốt hơn hẳn trên test (MAE 3,42 so với 4,20 tỷ).
+  - File Random Forest nặng ~300 MB.
+- **Quyết định:** (đã thử trên train/test chung trước khi chọn)
+  - Dùng `load_split()`, nhãn `price_class` và `FEATURE_COLS` của `features.py`, thêm `ward_name`: MAE của RF giảm từ 3,73 xuống 3,41 tỷ.
+  - Học hồi quy trên ln(giá) qua `TransformedTargetRegressor`: Linear Regression R² từ 0,57 lên 0,77, RF gần như không đổi; `predict()` vẫn trả về tỷ VNĐ.
+  - Giữ MultinomialNB (F1 0,50, tốt hơn GaussianNB 0,30), giữ ID3 không giới hạn độ sâu (tốt hơn khi giới hạn 10/15/20).
+  - Mặc định 5-fold CV trên toàn bộ train.
+  - Lưu mô hình dạng dict `{pipeline, features, target, model_name}`, nén `compress=3`.
+- **Kết quả:**
+  - CV chọn **Random Forest** (test MAE 3,42 tỷ, RMSE 8,80, R² 0,866) và **ID3** (test Accuracy 0,777, F1 0,776).
+  - File RF còn 93 MB. App chạy lại không lỗi; căn Mê Linh 500 m² từ 209 giảm còn 109 triệu/m².
+  - Cần báo TV3 xem lại trước khi gộp vào `dev`.
+
+## 28/11 – Ảnh giao diện, tổng quan tài liệu, viết Chương 2.1, Chương 6, TLTK
+- **Làm gì:** chụp 4 ảnh giao diện app (`reports/figures/07_app_*.png`) và vẽ sơ đồ kiến trúc (`07_kien_truc_app.png`); tìm và xác minh bài báo (`docs/tong_quan_tai_lieu.md`); viết `docs/BaoCao_TV4_Chuong2-6_TLTK.docx` gồm mục 2.1, Chương 6 và TLTK (18 tài liệu, IEEE).
+- **Phát hiện / vấn đề:**
+  - Trên toàn bộ tập test, sai số tương đối trung vị của giá dự đoán là 12,1%. Xếp phân khúc theo giá dự đoán của RF đúng 79,4%, cao hơn ID3 (77,7%).
+  - Căn ở P. Cửa Nam, Q. Hoàn Kiếm bị dự đoán thấp 44,4% (11,78 so với 21,2 tỷ) → đưa vào báo cáo làm ví dụ hạn chế (thiếu vị trí chi tiết).
+  - ID3 không giới hạn độ sâu nên xác suất phân khúc gần như luôn là 0% hoặc 100%.
+- **Quyết định:**
+  - Chọn 5 bài: 3 bài Việt Nam (Tran 2025 – Hà Nội; Ha 2025 – có số liệu riêng Hà Nội; Tran 2024 – KSE, TP.HCM) và 2 bài quốc tế (Park & Bae 2015 – phân lớp; Ho 2021 – RF/GBM). Mọi trích dẫn đối chiếu Crossref; chỉ ghi số liệu đã thấy trong bài hoặc tóm tắt.
+  - App: bỏ emoji ở tiêu đề, xác suất phân khúc hiển thị theo thứ tự Thấp → Cao, tên cột kết quả bằng tiếng Việt.
+- **Kết quả:** file Word đã sẵn sàng để TV1 ghép. Còn chờ bổ sung: trang cuối bài [1], năm của bài giảng.
