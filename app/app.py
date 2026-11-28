@@ -176,7 +176,7 @@ st.set_page_config(page_title="Dự đoán giá nhà Hà Nội", page_icon="🏠
 ref = load_reference()
 models, errors = load_models()
 
-st.title("🏠 Dự đoán giá nhà Hà Nội")
+st.title("Dự đoán giá nhà Hà Nội")
 st.caption(
     f"BTL Khai phá dữ liệu – Trường ĐH Thủy Lợi. Dữ liệu: {vn(ref['n_train'], 0)} tin đăng bán nhà "
     "Hà Nội (06–08/2025, tập train) từ bộ tinixai/vietnam-real-estates."
@@ -196,14 +196,14 @@ with st.sidebar:
     ward = st.selectbox("Phường/xã (không bắt buộc)",
                         [UNKNOWN_WARD] + ref["wards"].get(district, []))
     area = st.number_input("Diện tích đất (m²)", min_value=AREA_RANGE[0], max_value=AREA_RANGE[1],
-                           value=45.0, step=1.0)
+                           value=45.0, step=1.0, format="%.1f")
     values = {}
     defaults = {"floor_count": 5, "frontage_width": 4.0, "bedroom_count": 4, "bathroom_count": 4}
     for col, (label, unit, step, lo, hi) in OPTIONAL_FIELDS.items():
         c1, c2 = st.columns([3, 2])
         unknown = c2.checkbox("Không rõ", key=f"unk_{col}")
         med = ref["medians"].loc[district, col]
-        val = c1.number_input(f"{label} ({unit})", min_value=lo, max_value=hi, step=step,
+        val = c1.number_input(f"{label} ({unit})", min_value=lo, max_value=hi, step=step, format="%.1f" if isinstance(lo, float) else "%d",
                               value=type(lo)(defaults[col]), disabled=unknown, key=col,
                               help=f"Nếu không rõ, app điền trung vị của {district}: {vn(med, 1)} {unit}")
         values[col] = None if unknown else val
@@ -244,7 +244,8 @@ with tab_kq:
         s1.metric("Theo mô hình phân lớp", cls_label)
         s1.caption(f"Mô hình: {cls_source}")
         if cls_proba is not None:
-            s1.bar_chart(cls_proba.rename("Xác suất"), horizontal=True, height=160)
+            for lab, pr in cls_proba.items():
+                s1.progress(float(pr), text=f"{lab}: {vn(pr * 100, 1)}%")
     else:
         s1.info("Chưa có mô hình phân lớp.")
     s2.metric("Theo giá dự đoán", seg_from_price)
@@ -274,12 +275,16 @@ with tab_kq:
 # --- Tab 2: hồ sơ cụm
 with tab_cum:
     if ref["profile"] is not None:
-        prof = ref["profile"].rename(columns={
-            "cluster": "Cụm", "ten_cum": "Tên cụm", "so_tin": "Số tin", "dien_tich": "Diện tích (m²)",
-            "so_tang": "Số tầng", "mat_tien": "Mặt tiền (m)", "ty_le_kinh_doanh": "Tỷ lệ kinh doanh",
-            "gia_m2_khu_vuc": "Giá/m² khu vực (tr)", "gia_trung_vi_ty": "Giá trung vị (tỷ)",
-            "gia_m2_trung_vi": "Giá/m² trung vị (tr)", "quan_pho_bien": "Quận phổ biến",
-            "ty_le_tin": "Tỷ lệ tin",
+        prof = ref["profile"].copy()
+        prof["ty_le_tin"] = (prof["ty_le_tin"] * 100).map(lambda x: f"{vn(x, 1)}%")
+        prof["ty_le_kinh_doanh"] = (prof["ty_le_kinh_doanh"] * 100).map(lambda x: f"{vn(x, 1)}%")
+        prof = prof[["cluster", "ten_cum", "ty_le_tin", "dien_tich", "so_tang", "mat_tien",
+                     "ty_le_kinh_doanh", "gia_trung_vi_ty", "gia_m2_trung_vi", "quan_pho_bien"]]
+        prof = prof.rename(columns={
+            "cluster": "Cụm", "ten_cum": "Tên cụm", "ty_le_tin": "Tỷ lệ tin",
+            "dien_tich": "Diện tích (m²)", "so_tang": "Số tầng", "mat_tien": "Mặt tiền (m)",
+            "ty_le_kinh_doanh": "Nhà kinh doanh", "gia_trung_vi_ty": "Giá (tỷ)",
+            "gia_m2_trung_vi": "Giá/m² (triệu)", "quan_pho_bien": "Quận phổ biến",
         })
         st.dataframe(prof, hide_index=True, width="stretch")
         st.caption("Giá trị là trung vị trên tập train. Đặc trưng phân cụm không dùng giá của chính "
@@ -288,7 +293,7 @@ with tab_cum:
         st.info("Chưa có `reports/cluster_profile.csv`.")
     fig = os.path.join(ROOT, "reports", "figures", "06_pca_cum.png")
     if os.path.exists(fig):
-        st.image(fig, caption="Các cụm chiếu lên 2 thành phần chính (PCA)")
+        st.image(fig, caption="Các cụm chiếu lên 2 thành phần chính (PCA)", width=760)
 
 # --- Tab 3: mô hình
 with tab_mh:
@@ -308,9 +313,12 @@ with tab_mh:
                                                 "test_mae", "test_rmse", "test_r2", "data_rows"]]
         cls = res[res["task"] == "classification"][["model", "cv_accuracy", "cv_f1_weighted",
                                                     "test_accuracy", "test_f1_weighted", "data_rows"]]
-        st.markdown("**Hồi quy** (MAE, RMSE: tỷ VNĐ)")
-        st.dataframe(reg.rename(columns={"model": "Mô hình", "data_rows": "Số dòng"}),
-                     hide_index=True, width="stretch")
-        st.markdown("**Phân lớp**")
-        st.dataframe(cls.rename(columns={"model": "Mô hình", "data_rows": "Số dòng"}),
-                     hide_index=True, width="stretch")
+        names = {"model": "Mô hình", "data_rows": "Số dòng", "cv_mae": "MAE (CV)",
+                 "cv_rmse": "RMSE (CV)", "cv_r2": "R² (CV)", "test_mae": "MAE (test)",
+                 "test_rmse": "RMSE (test)", "test_r2": "R² (test)", "cv_accuracy": "Accuracy (CV)",
+                 "cv_f1_weighted": "F1 (CV)", "test_accuracy": "Accuracy (test)",
+                 "test_f1_weighted": "F1 (test)"}
+        st.markdown("**Hồi quy** (MAE, RMSE: tỷ VNĐ; CV: 5-fold trên tập train)")
+        st.dataframe(reg.round(3).rename(columns=names), hide_index=True, width="stretch")
+        st.markdown("**Phân lớp** (F1 có trọng số theo số mẫu mỗi lớp)")
+        st.dataframe(cls.round(3).rename(columns=names), hide_index=True, width="stretch")
