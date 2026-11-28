@@ -119,9 +119,22 @@ Mẫu một mục (mới nhất ở cuối file):
   - Nhắn cả nhóm pull `dev` và nộp bản nháp trước 11h ngày 29/11.
 - **Kết quả:** commit `2024d90` (mẫu báo cáo), `fbe9496` (CLAUDE.md).
 
+## 28/11 – Viết báo cáo Chương 1 và mục 4.1–4.3
+- **Làm gì:**
+  - Chương 1 (5 trang): lý do chọn đề tài, mục tiêu, 3 câu hỏi nghiên cứu (nối sang H1–H4 ở Chương 3), phát biểu 3 bài toán (Bảng 1.1), phạm vi, quy trình 7 bước (Bảng 1.2), cấu trúc báo cáo.
+  - Mục 4.1–4.3 (10 trang, 9 hình, 2 bảng): nguồn dữ liệu, mô tả dữ liệu thô (Bảng 4.1), 8 bước làm sạch (Bảng 4.2), mỗi bước có lý do và phương án đã thử rồi bỏ.
+- **Quyết định:**
+  - Dùng file Word của TV4 làm khuôn (Times New Roman 13, Heading 1–3, lề, kiểu bảng) để ghép không phải chỉnh định dạng.
+  - Trích dẫn theo số trong danh sách TLTK của TV4; khi ghép sẽ đánh lại theo thứ tự xuất hiện.
+  - Đổi thứ tự Hình 4.6–4.9 trong mẫu báo cáo cho khớp thứ tự xuất hiện; TV2 vẫn bắt đầu từ Hình 4.10, Bảng 4.3.
+  - Ghi rõ 2 hạn chế của dữ liệu ngay trong 4.3 (4.012 tin trùng chỉ khác tiêu đề; trung vị điền thiếu tính trước khi chia train/test) để dùng lại ở Kết luận.
+- **Cần kiểm tra:** tên 7 bước trong Bảng 1.2 so với hướng dẫn "Thực hành BTL" của thầy; con số "hơn 3,5 triệu tin, 06/2025–03/2026" trên trang Hugging Face.
+- **Kết quả:** `docs/BaoCao_TV1_Chuong1.docx`, `docs/BaoCao_TV1_Chuong4_4.1-4.3.docx`; mở bằng Word, xuất PDF kiểm tra bố cục. Commit `cf0fcd0`.
+
 ## Việc tiếp theo
 - [x] Ghép code của TV2–TV4 vào `dev`
-- [ ] Báo cáo: bìa, chương 1, mục 4.1–4.3 (thu thập + tiền xử lý), kết luận (có mục Hạn chế về tin trùng)
+- [x] Báo cáo: Chương 1, mục 4.1–4.3
+- [ ] Báo cáo: bìa, lời cảm ơn, kết luận (có mục Hạn chế về tin trùng và rò rỉ trung vị)
 - [ ] 29/11: ghép báo cáo, đọc chéo, chạy lại toàn bộ code từ bản clone sạch
 - [ ] Gộp `dev` vào `main`
 - [ ] 29/11 tối: nén thư mục, nộp
