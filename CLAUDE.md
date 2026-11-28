@@ -64,7 +64,11 @@ docs/nhat_ky/      nhật ký công việc, mỗi thành viên một file (TV1_P
 - [x] 27/11: tạo repo trên GitHub, push `main`, tạo nhánh `dev`
 - [x] 27/11: TV1 kiểm tra lại tiền xử lý (bỏ trùng theo giá làm tròn triệu; chỉ nhân giá ×1000 khi tiêu đề xác nhận) → 101.842 tin sạch
 - [x] 27/11: TV1 notebook 01–02 + 9 biểu đồ `reports/figures/01_*`, `02_*` + bảng `reports/raw_*.csv`
+- [x] 27/11: TV2 `src/features.py`, chia train/test 80/20 (81.473 / 20.369 tin), 3 phân khúc giá (ngưỡng 8,45 / 15,5 tỷ); notebook 03 EDA + kiểm định H1–H4; notebook 06 K-means (k = 4)
+- [x] 28/11: TV1 gộp `eda` (TV2) và `model` (TV3) vào `dev`
+- [x] 28/11: TV3 mô hình (`train.py`, notebook 04–05; 5-fold CV trên toàn bộ train, đặc trưng có thêm `ward_name`): chọn **Random Forest** (test MAE 3,415 tỷ, R² 0,866) và **ID3** (test accuracy 0,777, F1 0,776)
+- [x] 28/11: TV4 web demo `app/app.py`, bộ test `tests/` (65 đạt, 1 xfail), README, báo cáo mục 2.1 + Chương 6 + TLTK (`docs/BaoCao_TV4_Chuong2-6_TLTK.docx`)
+- [ ] PR `app` → `dev` (TV4): đã mở, chờ TV1 duyệt và gộp
+- [ ] TV1 bỏ tin trùng không xét tiêu đề: 4.012 tin trùng mọi thuộc tính, 6,3% tập test có bản sao trong train (test `xfail` trong `tests/test_data.py`); sửa xong chạy lại `features.py` → `train.py` → notebook 06 và cập nhật số liệu báo cáo
 - [ ] Gộp `dev` vào `main` (hiện `main` còn dữ liệu cũ 101.943 tin, cả nhóm lấy dữ liệu từ `dev`)
-- [ ] 27/11 tối: TV2 EDA, biến đổi, chia train/test
-- [ ] 28/11: TV3 mô hình, TV2 K-means + kiểm định, TV4 gắn mô hình vào app
-- [ ] 28–29/11: viết và ghép báo cáo, kiểm tra chéo, nộp
+- [ ] 28–29/11: viết và ghép báo cáo (TV1: Chương 1, tiền xử lý ở Chương 4, Kết luận; TV4 bổ sung trang cuối bài [1] và năm bài giảng trong TLTK), kiểm tra chéo, nộp
