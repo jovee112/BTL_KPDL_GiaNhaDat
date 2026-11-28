@@ -172,9 +172,19 @@ Mẫu một mục (mới nhất ở cuối file):
   - `pytest`: 65 đạt, 1 xfail (khi có đủ file mô hình).
   - Tính lại số trong Chương 6 bằng mô hình vừa huấn luyện: sai số tương đối trung vị 12,1%, xếp phân khúc bằng giá RF đúng 79,4%, ID3 đúng 77,7%, khớp báo cáo.
 
+## 29/11 – Sửa lỗi nhỏ trong báo cáo hoàn chỉnh
+- **Làm gì:** quét toàn văn bản báo cáo: thứ tự trích dẫn, dấu thập phân, khoảng trắng, ký hiệu m²/R², tham chiếu mục/hình/bảng, số liệu.
+- **Phát hiện và sửa (trên bản ghép, bằng Word):**
+  - 10 nhóm trích dẫn không tăng dần sau khi đánh lại số (vd `[5], [4]`) → sắp lại `[4], [5]`.
+  - Phần TV2 ghi độ lệch của ln(giá) là 0,89 ở 2 chỗ; tính lại trên dữ liệu sạch được 0,8846 → sửa thành 0,88 cho khớp Hình 4.12.
+  - Bảng 2.1 và Bảng 6.1 không được nhắc trong văn bản → thêm câu dẫn trước mỗi bảng.
+- **Không phải lỗi:** Hình 5.2, 5.3 được nhắc qua cụm "Hình 5.1–5.3"; độ lệch 1,18 của log_area đúng; không còn dấu thập phân kiểu Anh, khoảng trắng kép, TODO hay chữ "TVx".
+- **Còn lại:** năm của bài giảng trong TLTK (không tìm được nguồn trên máy); số nhóm, mã sinh viên, lớp trên bìa.
+
 ## Việc tiếp theo
 - [x] Ghép code của TV2–TV4 vào `dev`
 - [x] Báo cáo: Chương 1, mục 4.1–4.3, Kết luận, bìa, lời cảm ơn
+- [x] Sửa lỗi nhỏ trong báo cáo hoàn chỉnh
 - [x] Thu bản nháp báo cáo của TV2, TV3, TV4 trên `dev`
 - [x] Ghép báo cáo hoàn chỉnh, đánh lại trích dẫn, mục lục
 - [x] Chạy lại toàn bộ code từ bản clone sạch
