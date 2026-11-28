@@ -193,8 +193,12 @@ with st.sidebar:
     st.header("Thông tin căn nhà")
     default_d = ref["districts"].index("Cầu Giấy") if "Cầu Giấy" in ref["districts"] else 0
     district = st.selectbox("Quận/huyện", ref["districts"], index=default_d)
-    ward = st.selectbox("Phường/xã (không bắt buộc)",
-                        [UNKNOWN_WARD] + ref["wards"].get(district, []))
+    # Chỉ hỏi phường khi có mô hình dùng ward_name (đặc trưng chung của features.py không có cột này)
+    uses_ward = any(m is not None and "ward_name" in m["features"] for m in models.values())
+    ward = UNKNOWN_WARD
+    if uses_ward:
+        ward = st.selectbox("Phường/xã (không bắt buộc)",
+                            [UNKNOWN_WARD] + ref["wards"].get(district, []))
     area = st.number_input("Diện tích đất (m²)", min_value=AREA_RANGE[0], max_value=AREA_RANGE[1],
                            value=45.0, step=1.0, format="%.1f")
     values = {}

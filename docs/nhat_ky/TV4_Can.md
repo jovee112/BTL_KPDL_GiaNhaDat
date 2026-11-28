@@ -59,3 +59,17 @@ Ghi ngắn 3–5 dòng sau mỗi việc nhỏ. Mục mới nhất ở cuối fil
   - Chọn 5 bài: 3 bài Việt Nam (Tran 2025 – Hà Nội; Ha 2025 – có số liệu riêng Hà Nội; Tran 2024 – KSE, TP.HCM) và 2 bài quốc tế (Park & Bae 2015 – phân lớp; Ho 2021 – RF/GBM). Mọi trích dẫn đối chiếu Crossref; chỉ ghi số liệu đã thấy trong bài hoặc tóm tắt.
   - App: bỏ emoji ở tiêu đề, xác suất phân khúc hiển thị theo thứ tự Thấp → Cao, tên cột kết quả bằng tiếng Việt.
 - **Kết quả:** file Word đã sẵn sàng để TV1 ghép. Còn chờ bổ sung: trang cuối bài [1], năm của bài giảng.
+
+## 28/11 – Gộp các nhánh vào `dev`, cập nhật app và báo cáo theo mô hình mới của TV3
+- **Làm gì:** gộp `app` (đã gồm `eda`) và `model` (TV3, commit `8a2bdfa`, `9cc365b`) vào `dev`; chạy lại notebook 04–05; cập nhật app, README, ảnh giao diện, sơ đồ và báo cáo Chương 2.1, 6.
+- **Phát hiện / vấn đề:**
+  - TV3 đã tự viết lại `train.py` theo `features.py` → xung đột với commit `b6f2790` ở `train.py`, notebook 04–05, `results.csv`, `confusion_matrices.csv`.
+  - Bản của TV3 chạy CV trên mẫu 10.000 dòng nên chọn XGBoost (test MAE 4,28) dù Random Forest tốt hơn (3,73); lưu mô hình không nén (~300 MB).
+- **Quyết định:**
+  - Giải xung đột bằng bản của TV3 (chủ file, bám `FEATURE_COLS` chung, có biểu đồ 04_*, 05_*); bỏ `ward_name` của mình.
+  - Sửa nhỏ trên bản của TV3: CV mặc định trên toàn bộ train; lưu mô hình dạng dict `{pipeline, features, target, model_name}`, `compress=3`.
+  - App chỉ hiện ô chọn phường khi mô hình có dùng `ward_name`.
+- **Kết quả:**
+  - CV chọn **Random Forest** (test MAE 3,726 tỷ, RMSE 9,126, R² 0,856) và **KNN** (CV F1 0,748, sát ID3 0,747; test accuracy 0,756).
+  - Toàn bộ test: sai số tương đối trung vị 14,4%; phân khúc theo giá dự đoán đúng 77,3%.
+  - Báo cáo, ảnh `07_*`, README đã cập nhật theo số liệu mới.
