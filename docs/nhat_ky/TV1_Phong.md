@@ -140,12 +140,27 @@ Mẫu một mục (mới nhất ở cuối file):
 - **Quyết định:** gộp `origin/dev` (phần TV2) với bản đã gộp `model`, `app` rồi push lại, không ghi đè commit nào. Khi ghép báo cáo: đổi style phần TV2 về chuẩn chung, xóa bìa và TLTK riêng trong phần TV3. Nhắc TV2 làm trên nhánh riêng.
 - **Kết quả:** `dev` có báo cáo của cả 4 người; `model`, `app`, `eda` không còn commit chưa gộp. Commit `95ca58f`, `7c5d38d`, `4848275`.
 
+## 29/11 – Viết phần Kết luận
+- **Làm gì:** viết Kết luận (3 trang): kết quả theo 3 câu hỏi nghiên cứu CH1–CH3 của mục 1.2.3, 7 hạn chế, 5 hướng phát triển.
+- **Quyết định:** chỉ dùng số đã có trong `reports/*.csv` và trong chương của các thành viên (12,1% và 79,4% lấy từ Chương 6 của TV4; H4, cụm, silhouette lấy từ phần TV2). Hạn chế ghi đủ cả những điểm bất lợi cho kết quả (tin trùng, rò rỉ trung vị, silhouette 0,242).
+- **Kết quả:** `docs/BaoCao_TV1_KetLuan.docx`, commit `142b7a5`.
+
+## 29/11 – Kiểm tra đồng bộ số liệu toàn dự án
+- **Làm gì:** đối chiếu 3 lớp: Git (các nhánh), dữ liệu (`train/test` với `hanoi_clean.csv`, các CSV trong `reports/`, output notebook 04–05), báo cáo (6 file Word, README, CLAUDE.md, mẫu báo cáo, `app.py`).
+- **Phát hiện:**
+  - Không có lỗi đồng bộ: số dòng nối tiếp đúng, ma trận nhầm lẫn khớp accuracy trong `results.csv`, mô hình chọn theo CV đúng như báo cáo; không còn số của bản chạy cũ; Hình 4.1–4.18, 5.1–5.11, 6.1–6.5 và các bảng đánh số liền mạch; trích dẫn đều thuộc [1]–[18].
+  - Ngưỡng phân khúc 8,45 / 15,50 là phân vị 0,33 / 0,66 trong code (`CLASS_QUANTILES`), không phải 1/3 / 2/3.
+  - "MAE 3,73" xuất hiện ở hai ngữ cảnh (thêm phường; bỏ tin trùng), cùng là RF chưa dùng phường/xã nhưng dễ gây hiểu nhầm.
+- **Quyết định:** sửa câu trong Kết luận thành "Random Forest chưa dùng phường/xã (MAE 3,73 tỷ)".
+- **Kết quả:** commit `d641f64`.
+
 ## Việc tiếp theo
 - [x] Ghép code của TV2–TV4 vào `dev`
-- [x] Báo cáo: Chương 1, mục 4.1–4.3
+- [x] Báo cáo: Chương 1, mục 4.1–4.3, Kết luận
 - [x] Thu bản nháp báo cáo của TV2, TV3, TV4 trên `dev`
 - [ ] Nhắc TV4 bổ sung năm của bài giảng trong TLTK
-- [ ] Báo cáo: bìa, lời cảm ơn, kết luận (có mục Hạn chế về tin trùng và rò rỉ trung vị)
+- [ ] Báo cáo: bìa, lời cảm ơn; ghép thành một file, đánh lại trích dẫn, mục lục
+- [ ] Chạy lại toàn bộ code từ bản clone sạch
 - [ ] 29/11: ghép báo cáo, đọc chéo, chạy lại toàn bộ code từ bản clone sạch
 - [ ] Gộp `dev` vào `main`
 - [ ] 29/11 tối: nén thư mục, nộp
