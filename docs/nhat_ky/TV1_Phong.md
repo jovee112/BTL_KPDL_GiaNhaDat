@@ -131,9 +131,20 @@ Mẫu một mục (mới nhất ở cuối file):
 - **Cần kiểm tra:** tên 7 bước trong Bảng 1.2 so với hướng dẫn "Thực hành BTL" của thầy; con số "hơn 3,5 triệu tin, 06/2025–03/2026" trên trang Hugging Face.
 - **Kết quả:** `docs/BaoCao_TV1_Chuong1.docx`, `docs/BaoCao_TV1_Chuong4_4.1-4.3.docx`; mở bằng Word, xuất PDF kiểm tra bố cục. Commit `cf0fcd0`.
 
+## 28/11 – Gộp báo cáo của TV2, TV3, TV4 vào `dev`
+- **Làm gì:** kiểm tra các nhánh lúc 23:45; đọc báo cáo của TV3 (đối chiếu số liệu với `reports/results.csv`); gộp `model` (TV3, báo cáo mục 2.2 + 5.1–5.2) và `app` (TV4, bổ sung số trang bài [1] trong TLTK) vào `dev`.
+- **Phát hiện / vấn đề:**
+  - Báo cáo TV3 dùng đúng số liệu chính thức (RF MAE 3,415, R² 0,866; ID3 được chọn theo CV F1 0,770), không còn số của bản chạy cũ; có giải thích R² 0,848 (H3) khác 0,866.
+  - Lúc push, TV2 đã push thẳng lên `dev` (commit `bc2a76c`, `51db03d`) báo cáo `BaoCao_TV2_Phuc.docx` + `.md`, không qua nhánh riêng và PR. Chỉ thêm file mới, không xung đột.
+  - Báo cáo TV2 đủ Chương 3, 4.4–4.5, 5.3–5.4, số hình/bảng khớp mẫu, nhưng dùng font Merriweather/Playfair Display thay vì Times New Roman 13. Báo cáo TV3 có trang bìa và TLTK riêng.
+- **Quyết định:** gộp `origin/dev` (phần TV2) với bản đã gộp `model`, `app` rồi push lại, không ghi đè commit nào. Khi ghép báo cáo: đổi style phần TV2 về chuẩn chung, xóa bìa và TLTK riêng trong phần TV3. Nhắc TV2 làm trên nhánh riêng.
+- **Kết quả:** `dev` có báo cáo của cả 4 người; `model`, `app`, `eda` không còn commit chưa gộp. Commit `95ca58f`, `7c5d38d`, `4848275`.
+
 ## Việc tiếp theo
 - [x] Ghép code của TV2–TV4 vào `dev`
 - [x] Báo cáo: Chương 1, mục 4.1–4.3
+- [x] Thu bản nháp báo cáo của TV2, TV3, TV4 trên `dev`
+- [ ] Nhắc TV4 bổ sung năm của bài giảng trong TLTK
 - [ ] Báo cáo: bìa, lời cảm ơn, kết luận (có mục Hạn chế về tin trùng và rò rỉ trung vị)
 - [ ] 29/11: ghép báo cáo, đọc chéo, chạy lại toàn bộ code từ bản clone sạch
 - [ ] Gộp `dev` vào `main`
