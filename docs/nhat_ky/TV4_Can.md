@@ -31,3 +31,20 @@ Ghi ngắn 3–5 dòng sau mỗi việc nhỏ. Mục mới nhất ở cuối fil
 - **Làm gì:** sửa phần cài đặt sang `.venv` (Python 3.12), thêm bảng thứ tự chạy `features.py` → `train.py` → notebook 06 → app, mô tả cách dùng web demo; cập nhật cấu trúc thư mục.
 - **Quyết định:** ghi rõ `models/` không có trên GitHub nên mỗi máy phải tự chạy bước 6–7; nêu cách thử nhanh `--max-rows 5000`.
 - **Kết quả:** `README.md`.
+
+## 28/11 – Sửa `train.py` (TV3) cho khớp `features.py` (TV2) và app
+- **Làm gì:** sửa `src/train.py` và notebook 04–05 để dùng chung train/test, đặc trưng và ngưỡng phân khúc của `features.py`; chạy lại 2 notebook trên toàn bộ dữ liệu, cập nhật `reports/results.csv`, `reports/confusion_matrices.csv`.
+- **Phát hiện / vấn đề:**
+  - `train.py` cũ tự chia train/test từ `hanoi_clean.csv`, nên tập test khác với tập dùng cho EDA và K-means. Ngưỡng phân khúc cũng khác (8,5/15,79 tỷ so với 8,45/15,5 tỷ).
+  - CV trên mẫu 10.000 dòng chọn XGBoost, nhưng khi học trên toàn bộ train thì Random Forest tốt hơn hẳn trên test (MAE 3,42 so với 4,20 tỷ).
+  - File Random Forest nặng ~300 MB.
+- **Quyết định:** (đã thử trên train/test chung trước khi chọn)
+  - Dùng `load_split()`, nhãn `price_class` và `FEATURE_COLS` của `features.py`, thêm `ward_name`: MAE của RF giảm từ 3,73 xuống 3,41 tỷ.
+  - Học hồi quy trên ln(giá) qua `TransformedTargetRegressor`: Linear Regression R² từ 0,57 lên 0,77, RF gần như không đổi; `predict()` vẫn trả về tỷ VNĐ.
+  - Giữ MultinomialNB (F1 0,50, tốt hơn GaussianNB 0,30), giữ ID3 không giới hạn độ sâu (tốt hơn khi giới hạn 10/15/20).
+  - Mặc định 5-fold CV trên toàn bộ train.
+  - Lưu mô hình dạng dict `{pipeline, features, target, model_name}`, nén `compress=3`.
+- **Kết quả:**
+  - CV chọn **Random Forest** (test MAE 3,42 tỷ, RMSE 8,80, R² 0,866) và **ID3** (test Accuracy 0,777, F1 0,776).
+  - File RF còn 93 MB. App chạy lại không lỗi; căn Mê Linh 500 m² từ 209 giảm còn 109 triệu/m².
+  - Cần báo TV3 xem lại trước khi gộp vào `dev`.

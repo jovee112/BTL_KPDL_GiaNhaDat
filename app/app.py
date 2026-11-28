@@ -103,6 +103,14 @@ def load_models():
     return models, errors
 
 
+def _model_name(m) -> str:
+    """Tên mô hình: lấy từ bundle (model_name), nếu không có thì lấy tên lớp của bước cuối."""
+    if m["extra"].get("model_name"):
+        return m["extra"]["model_name"]
+    pipe = m["pipeline"]
+    return type(pipe[-1]).__name__ if hasattr(pipe, "steps") else type(pipe).__name__
+
+
 # ---------------------------------------------------------------- Tạo dòng đầu vào
 def build_input(ref, district, ward, area, values, is_commercial) -> pd.DataFrame:
     """Tạo DataFrame 1 dòng chứa mọi cột mà các mô hình có thể dùng.
@@ -127,8 +135,7 @@ def predict_price(models, ref, X) -> tuple[float, str]:
         pred = float(m["pipeline"].predict(X[m["features"]] if m["features"] else X)[0])
         if m["target"] == ft.TARGET_LOG:
             pred = float(np.exp(pred))
-        return pred, type(m["pipeline"][-1]).__name__ if hasattr(m["pipeline"], "steps") \
-            else type(m["pipeline"]).__name__
+        return pred, _model_name(m)
     ppm = float(ref["ppm"].loc[X.loc[0, "district_name"]])
     return X.loc[0, "area"] * ppm / 1000, "Tạm: diện tích × giá/m² trung vị của quận"
 
@@ -148,8 +155,7 @@ def predict_class(models, X):
             proba = proba.reindex([c for c in ft.CLASS_LABELS if c in proba.index])
         except Exception:
             proba = None
-    name = type(pipe[-1]).__name__ if hasattr(pipe, "steps") else type(pipe).__name__
-    return label, proba, name
+    return label, proba, _model_name(m)
 
 
 def predict_cluster(models, X):

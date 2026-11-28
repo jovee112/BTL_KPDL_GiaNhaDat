@@ -60,7 +60,11 @@ Chạy theo đúng thứ tự (bước sau dùng kết quả của bước trư�
 | 7 | Chạy `notebooks/06_phan_cum.ipynb` | `models/kmeans.joblib`, `reports/cluster_profile.csv`, `reports/figures/06_*.png` |
 
 - Bước 4 có thể bỏ qua vì `train.csv`, `test.csv` đã có trong repo.
-- Thư mục `models/` không có trên GitHub, nên mỗi máy phải tự chạy bước 6–7 một lần. Muốn thử nhanh thì dùng `python src/train.py --max-rows 5000`.
+- Thư mục `models/` không có trên GitHub, nên mỗi máy phải tự chạy bước 6–7 một lần.
+- `train.py` mặc định chạy 5-fold CV trên toàn bộ tập train nên mất vài phút. Có hai cách cho nhanh hơn:
+  - `python src/train.py --cv-sample-size 10000`: CV chỉ trên 10.000 dòng, nhưng có thể chọn sai mô hình tốt nhất.
+  - `python src/train.py --max-rows 5000`: chạy thử trên 5.000 dòng.
+- Notebook 04–05 gọi lại `train.py`, chạy notebook là ghi đè `reports/results.csv` và `models/`.
 - Chạy notebook bằng Jupyter/VS Code, hoặc dùng lệnh: `jupyter nbconvert --to notebook --execute --inplace notebooks/06_phan_cum.ipynb`.
 
 ## Chạy web demo

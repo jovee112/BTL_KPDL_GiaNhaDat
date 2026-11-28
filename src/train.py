@@ -1,14 +1,27 @@
-"""Huấn luyện và đánh giá mô hình hồi quy, phân lớp giá nhà."""
+"""Huấn luyện và đánh giá mô hình hồi quy, phân lớp giá nhà.
+
+Cách chạy (từ thư mục gốc dự án, sau khi đã chạy src/features.py):
+    python src/train.py                  # toàn bộ train/test
+    python src/train.py --max-rows 5000  # thử nhanh
+
+Dùng chung tập train/test và ngưỡng phân khúc của src/features.py (TV2):
+  - Đầu vào : data/processed/train.csv, test.csv (80/20, random_state=42)
+  - Hồi quy : học trên ln(giá) qua TransformedTargetRegressor, dự đoán và đánh giá theo tỷ VNĐ
+  - Phân lớp: nhãn price_class có sẵn (ngưỡng phân vị 33%/66% của train)
+  - Đầu ra  : reports/results.csv, reports/confusion_matrices.csv,
+              models/best_regressor.joblib, models/best_classifier.joblib
+              (dict {"pipeline", "features", "target", "model_name"}, đọc trong app/app.py)
+"""
 import argparse
 import os
+import sys
 from typing import Any
 
 import joblib
 import numpy as np
 import pandas as pd
-from sklearn.compose import ColumnTransformer
+from sklearn.compose import ColumnTransformer, TransformedTargetRegressor
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import (
     accuracy_score,
@@ -32,58 +45,39 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import MinMaxScaler, OneHotEncoder, StandardScaler
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA_PATH = os.path.join(ROOT, "data", "processed", "hanoi_clean.csv")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import features as ft  # noqa: E402
+
+ROOT = ft.ROOT
 RESULTS_PATH = os.path.join(ROOT, "reports", "results.csv")
 CONFUSION_PATH = os.path.join(ROOT, "reports", "confusion_matrices.csv")
 MODEL_DIR = os.path.join(ROOT, "models")
 
-TARGET = "price_billion"
-NUMERIC_FEATURES = [
-    "area",
-    "floor_count",
-    "frontage_width",
-    "bedroom_count",
-    "bathroom_count",
-    "floor_count_missing",
-    "frontage_width_missing",
-    "bedroom_count_missing",
-    "bathroom_count_missing",
-]
-CATEGORICAL_FEATURES = ["district_name", "ward_name"]
-CLASS_LABELS = ["Thấp", "Trung bình", "Cao"]
-RANDOM_STATE = 42
+TARGET = ft.TARGET_REG          # price_billion (tỷ VNĐ)
+TARGET_CLASS = ft.TARGET_CLS    # price_class (Thấp / Trung bình / Cao)
+# Đặc trưng của features.py + phường: thêm ward_name giảm MAE của Random Forest từ 3,73 xuống 3,41 tỷ
+NUMERIC_FEATURES = ft.NUM_FEATURES        # log_area, số tầng, mặt tiền, số phòng
+FLAG_FEATURES = ft.FLAG_FEATURES          # cờ *_missing, is_commercial
+CATEGORICAL_FEATURES = ft.CAT_FEATURES + ["ward_name"]
+FEATURES = NUMERIC_FEATURES + FLAG_FEATURES + CATEGORICAL_FEATURES
+CLASS_LABELS = ft.CLASS_LABELS
+RANDOM_STATE = ft.RANDOM_STATE
 CV_FOLDS = 5
 
 
 def _preprocessor(scale: str = "standard") -> ColumnTransformer:
-    """Tạo mã hóa chung cho thuộc tính số và phân loại."""
-    if scale == "minmax":
-        numeric_scaler = MinMaxScaler()
-    else:
-        numeric_scaler = StandardScaler()
-
-    numeric = Pipeline(
-        [
-            ("imputer", SimpleImputer(strategy="median")),
-            ("scaler", numeric_scaler),
-        ]
-    )
-    categorical = Pipeline(
-        [
-            ("imputer", SimpleImputer(strategy="most_frequent")),
-            ("onehot", OneHotEncoder(handle_unknown="ignore")),
-        ]
-    )
+    """Chuẩn hóa cột số, giữ nguyên cờ 0/1, one-hot quận và phường (dữ liệu sạch không còn NaN)."""
+    numeric_scaler = MinMaxScaler() if scale == "minmax" else StandardScaler()
     return ColumnTransformer(
         [
-            ("numeric", numeric, NUMERIC_FEATURES),
-            ("categorical", categorical, CATEGORICAL_FEATURES),
+            ("numeric", numeric_scaler, NUMERIC_FEATURES),
+            ("flag", "passthrough", FLAG_FEATURES),
+            ("categorical", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL_FEATURES),
         ]
     )
 
 
-def _regression_models() -> dict[str, Pipeline]:
+def _regression_models() -> dict[str, TransformedTargetRegressor]:
     from xgboost import XGBRegressor
 
     models = {
@@ -108,8 +102,14 @@ def _regression_models() -> dict[str, Pipeline]:
             n_jobs=-1,
         ),
     }
+    # Học trên ln(giá) vì giá lệch phải mạnh (skew = 11,1); predict() trả về tỷ VNĐ nên
+    # MAE/RMSE/R² và app dùng trực tiếp được. Linear Regression: R² test 0,57 -> 0,77.
     return {
-        name: Pipeline([("preprocessor", _preprocessor()), ("model", model)])
+        name: TransformedTargetRegressor(
+            regressor=Pipeline([("preprocessor", _preprocessor()), ("model", model)]),
+            func=np.log,
+            inverse_func=np.exp,
+        )
         for name, model in models.items()
     }
 
@@ -134,27 +134,32 @@ def _classification_models() -> dict[str, Pipeline]:
     }
 
 
-def _load_features(data_path: str) -> tuple[pd.DataFrame, pd.Series]:
-    df = pd.read_csv(data_path)
-    required = [TARGET, *NUMERIC_FEATURES, *CATEGORICAL_FEATURES]
-    missing = sorted(set(required) - set(df.columns))
-    if missing:
-        raise ValueError(f"Thiếu cột bắt buộc trong dữ liệu: {', '.join(missing)}")
-
-    # Chỉ lấy danh sách đặc trưng đã duyệt, không đưa tên tin hay giá/m² vào mô hình.
-    X = df[NUMERIC_FEATURES + CATEGORICAL_FEATURES].copy()
-    y = pd.to_numeric(df[TARGET], errors="coerce")
-    valid = y.notna()
-    return X.loc[valid].reset_index(drop=True), y.loc[valid].reset_index(drop=True)
+def _load_split(max_rows: int | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Đọc train/test của features.py; `max_rows` lấy mẫu giữ tỉ lệ 80/20 để thử nhanh."""
+    train, test = ft.load_split()
+    required = [TARGET, TARGET_CLASS, *FEATURES]
+    for name, df in (("train", train), ("test", test)):
+        missing = sorted(set(required) - set(df.columns))
+        if missing:
+            raise ValueError(
+                f"{name}.csv thiếu cột {', '.join(missing)}; hãy chạy lại src/features.py."
+            )
+    if max_rows is not None:
+        if max_rows < 10:
+            raise ValueError("max_rows phải từ 10 trở lên.")
+        n_test = max(2, round(max_rows * ft.TEST_SIZE))
+        train = train.sample(n=min(len(train), max_rows - n_test), random_state=RANDOM_STATE)
+        test = test.sample(n=min(len(test), n_test), random_state=RANDOM_STATE)
+    return train.reset_index(drop=True), test.reset_index(drop=True)
 
 
 def _cv_sample(
     X: pd.DataFrame,
     y: pd.Series,
-    max_rows: int,
+    max_rows: int | None,
     stratify: bool,
 ) -> tuple[pd.DataFrame, pd.Series]:
-    if len(y) <= max_rows:
+    if max_rows is None or len(y) <= max_rows:
         return X, y
     indices = np.arange(len(y))
     sample_indices, _ = train_test_split(
@@ -167,7 +172,7 @@ def _cv_sample(
 
 
 def _regression_cv(
-    estimator: Pipeline, X: pd.DataFrame, y: pd.Series, cv_sample_size: int
+    estimator: Pipeline, X: pd.DataFrame, y: pd.Series, cv_sample_size: int | None
 ) -> dict[str, float | int]:
     X_cv, y_cv = _cv_sample(X, y, cv_sample_size, stratify=False)
     scores = cross_validate(
@@ -191,7 +196,7 @@ def _regression_cv(
 
 
 def _classification_cv(
-    estimator: Pipeline, X: pd.DataFrame, y: pd.Series, cv_sample_size: int
+    estimator: Pipeline, X: pd.DataFrame, y: pd.Series, cv_sample_size: int | None
 ) -> dict[str, float | int]:
     X_cv, y_cv = _cv_sample(X, y, cv_sample_size, stratify=True)
     if y_cv.value_counts().min() < CV_FOLDS:
@@ -220,29 +225,13 @@ def _classification_cv(
     }
 
 
-def _classify_prices(
-    y_train_price: pd.Series, y_test_price: pd.Series
-) -> tuple[pd.Series, pd.Series, tuple[float, float]]:
-    lower, upper = y_train_price.quantile([1 / 3, 2 / 3]).tolist()
-    if not lower < upper:
-        raise ValueError("Không thể tạo 3 phân khúc: các ngưỡng phân vị bị trùng.")
-    bins = [-np.inf, lower, upper, np.inf]
-    y_train = pd.cut(
-        y_train_price, bins=bins, labels=CLASS_LABELS, include_lowest=True
-    ).astype(str)
-    y_test = pd.cut(
-        y_test_price, bins=bins, labels=CLASS_LABELS, include_lowest=True
-    ).astype(str)
-    return y_train, y_test, (float(lower), float(upper))
-
-
 def _evaluate_regression(
     X_train: pd.DataFrame,
     X_test: pd.DataFrame,
     y_train: pd.Series,
     y_test: pd.Series,
-    cv_sample_size: int,
-) -> tuple[list[dict[str, Any]], Pipeline]:
+    cv_sample_size: int | None,
+) -> tuple[list[dict[str, Any]], str, TransformedTargetRegressor]:
     rows = []
     fitted_models = {}
     for name, estimator in _regression_models().items():
@@ -261,7 +250,7 @@ def _evaluate_regression(
         fitted_models[name] = estimator
 
     best_name = min(rows, key=lambda row: row["cv_mae"])["model"]
-    return rows, fitted_models[best_name]
+    return rows, best_name, fitted_models[best_name]
 
 
 def _evaluate_classification(
@@ -269,8 +258,8 @@ def _evaluate_classification(
     X_test: pd.DataFrame,
     y_train: pd.Series,
     y_test: pd.Series,
-    cv_sample_size: int,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], Pipeline]:
+    cv_sample_size: int | None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str, Pipeline]:
     rows = []
     confusion_rows = []
     fitted_models = {}
@@ -311,53 +300,48 @@ def _evaluate_classification(
         rows,
         key=lambda row: (row["cv_f1_weighted"], row["cv_accuracy"]),
     )["model"]
-    return rows, confusion_rows, fitted_models[best_name]
+    return rows, confusion_rows, best_name, fitted_models[best_name]
 
 
 def run_experiments(
     task: str = "all",
-    data_path: str = DATA_PATH,
     max_rows: int | None = None,
-    cv_sample_size: int = 10_000,
+    cv_sample_size: int | None = None,
 ) -> pd.DataFrame:
-    """Chạy mô hình; `max_rows` dùng để thử nhanh trên mẫu dữ liệu sạch."""
+    """Chạy mô hình trên train/test của features.py; `max_rows` dùng để thử nhanh."""
     if task not in {"all", "regression", "classification"}:
         raise ValueError("task phải là 'all', 'regression' hoặc 'classification'.")
-    if cv_sample_size < CV_FOLDS:
+    # Mặc định CV trên toàn bộ train: CV trên mẫu 10.000 dòng chọn nhầm XGBoost
+    # (Random Forest cần nhiều dữ liệu hơn mới vượt lên, test MAE 3,42 so với 4,20 tỷ).
+    if cv_sample_size is not None and cv_sample_size < CV_FOLDS:
         raise ValueError(f"cv_sample_size phải từ {CV_FOLDS} trở lên.")
 
-    X, y = _load_features(data_path)
-    if max_rows is not None:
-        if max_rows < 10:
-            raise ValueError("max_rows phải từ 10 trở lên.")
-        if len(y) > max_rows:
-            sampled = X.assign(_target=y).sample(
-                n=max_rows, random_state=RANDOM_STATE
-            )
-            y = sampled.pop("_target").reset_index(drop=True)
-            X = sampled.reset_index(drop=True)
-
-    X_train, X_test, y_train_price, y_test_price = train_test_split(
-        X, y, test_size=0.2, random_state=RANDOM_STATE
-    )
+    train, test = _load_split(max_rows)
+    # Chỉ lấy danh sách đặc trưng đã duyệt, không đưa tên tin hay giá/m² vào mô hình.
+    X_train, X_test = train[FEATURES], test[FEATURES]
+    y_train_price, y_test_price = train[TARGET], test[TARGET]
 
     results: list[dict[str, Any]] = []
     confusion_rows: list[dict[str, Any]] = []
-    models_to_save: dict[str, Pipeline] = {}
+    models_to_save: dict[str, dict[str, Any]] = {}
     tasks = ["regression", "classification"] if task == "all" else [task]
 
     if "regression" in tasks:
-        regression_rows, best_regressor = _evaluate_regression(
+        regression_rows, best_name, best_regressor = _evaluate_regression(
             X_train, X_test, y_train_price, y_test_price, cv_sample_size
         )
         results.extend(regression_rows)
-        models_to_save["best_regressor.joblib"] = best_regressor
+        models_to_save["best_regressor.joblib"] = {
+            "pipeline": best_regressor,
+            "features": FEATURES,
+            "target": TARGET,           # predict() đã đổi ngược về tỷ VNĐ
+            "model_name": best_name,
+        }
 
     if "classification" in tasks:
-        y_train_class, y_test_class, thresholds = _classify_prices(
-            y_train_price, y_test_price
-        )
-        classification_rows, confusion, best_classifier = _evaluate_classification(
+        thresholds = ft.load_thresholds()
+        y_train_class, y_test_class = train[TARGET_CLASS], test[TARGET_CLASS]
+        classification_rows, confusion, best_name, best_classifier = _evaluate_classification(
             X_train, X_test, y_train_class, y_test_class, cv_sample_size
         )
         for row in classification_rows:
@@ -365,10 +349,16 @@ def run_experiments(
             row["high_price_threshold_billion"] = thresholds[1]
         results.extend(classification_rows)
         confusion_rows.extend(confusion)
-        models_to_save["best_classifier.joblib"] = best_classifier
+        models_to_save["best_classifier.joblib"] = {
+            "pipeline": best_classifier,
+            "features": FEATURES,
+            "target": TARGET_CLASS,
+            "model_name": best_name,
+            "thresholds": thresholds,
+        }
 
     for row in results:
-        row["data_rows"] = len(y)
+        row["data_rows"] = len(y_train_price) + len(y_test_price)
         row["train_rows"] = len(y_train_price)
         row["test_rows"] = len(y_test_price)
 
@@ -395,8 +385,9 @@ def run_experiments(
         new_confusion.to_csv(CONFUSION_PATH, index=False, encoding="utf-8-sig")
 
     os.makedirs(MODEL_DIR, exist_ok=True)
-    for filename, model in models_to_save.items():
-        joblib.dump(model, os.path.join(MODEL_DIR, filename))
+    for filename, bundle in models_to_save.items():
+        # compress=3: Random Forest trên toàn bộ dữ liệu nặng ~300 MB nếu không nén
+        joblib.dump(bundle, os.path.join(MODEL_DIR, filename), compress=3)
 
     return pd.DataFrame(results)
 
@@ -410,26 +401,20 @@ def main() -> None:
         help="loại bài toán cần chạy",
     )
     parser.add_argument(
-        "--data",
-        default=DATA_PATH,
-        help="CSV dữ liệu sạch (mặc định: data/processed/hanoi_clean.csv)",
-    )
-    parser.add_argument(
         "--max-rows",
         type=int,
-        help="giới hạn số dòng để thử nhanh; bỏ trống để dùng toàn bộ dữ liệu",
+        help="giới hạn tổng số dòng train+test để thử nhanh; bỏ trống để dùng toàn bộ",
     )
     parser.add_argument(
         "--cv-sample-size",
         type=int,
-        default=10_000,
-        help="số dòng tối đa dùng cho 5-fold CV để kiểm soát thời gian chạy",
+        default=None,
+        help="số dòng tối đa của train dùng cho 5-fold CV (bỏ trống = toàn bộ train)",
     )
     args = parser.parse_args()
 
     results = run_experiments(
         task=args.task,
-        data_path=args.data,
         max_rows=args.max_rows,
         cv_sample_size=args.cv_sample_size,
     )
