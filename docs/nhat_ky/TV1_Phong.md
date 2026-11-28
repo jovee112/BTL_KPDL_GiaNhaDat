@@ -154,13 +154,33 @@ Mẫu một mục (mới nhất ở cuối file):
 - **Quyết định:** sửa câu trong Kết luận thành "Random Forest chưa dùng phường/xã (MAE 3,73 tỷ)".
 - **Kết quả:** commit `d641f64`.
 
+## 29/11 – Ghép báo cáo hoàn chỉnh
+- **Làm gì:** viết bìa, lời cảm ơn, bảng phân công, danh mục từ viết tắt; ghép 6 file Word thành `docs/BaoCao_KPDL_HoanChinh.docx` (68 trang, 34 hình, 18 bảng). Cắt từng file theo chương bằng script Python (lxml), ghép và tạo mục lục bằng Word.
+- **Quyết định:**
+  - Chuẩn hóa định dạng chung: bỏ font gắn trực tiếp (phần TV2 dùng Andika/Merriweather) về Times New Roman 13; thu nhỏ hình quá khổ; xóa ghi chú cho người ghép, bìa và TLTK riêng của TV3, dòng "(phần TV2…)" trong tiêu đề.
+  - Đánh lại trích dẫn theo thứ tự xuất hiện (bộ dữ liệu [14] → [1], Tran [1] → [2], …) và sắp lại TLTK theo thứ tự mới.
+  - Chú thích hình/bảng dùng style riêng để tạo danh mục hình, danh mục bảng tự động; mỗi chương sang trang mới; phần đầu đánh số i–x, nội dung đánh số từ 1, bìa không đánh số.
+- **Phát hiện / sửa:** (1) đoạn văn bắt đầu "Hình 4.2 cho thấy…" bị nhận nhầm là chú thích → chỉ nhận "Hình x.y." có dấu chấm; (2) ngắt section bị chèn vào mục lục (mục lục cũng chứa dòng "CHƯƠNG 1…") → chèn ngắt section trước khi tạo mục lục. Kiểm tra lại: trích dẫn xuất hiện theo thứ tự [1]…[18], danh mục đủ 34 hình, 15 bảng. Phần TV2 ghi độ lệch sau log là 0,89 nhưng Hình 4.12 in 0,88 (báo TV2).
+- **Còn thiếu:** số nhóm, mã sinh viên, lớp trên bìa; năm của bài giảng (TLTK [4]).
+- **Kết quả:** commit `8416923`.
+
+## 29/11 – Chạy lại toàn bộ code từ bản clone sạch
+- **Làm gì:** clone `dev` từ GitHub vào thư mục tạm, chạy `preprocess.py` → `features.py` → `train.py` (CV 5-fold toàn bộ train) → notebook 06 → `pytest`, rồi so kết quả với bản đã commit. Tổng thời gian khoảng 26 phút (train khoảng 24 phút).
+- **Kết quả:**
+  - `hanoi_clean.csv`, `train.csv`, `test.csv`, ngưỡng phân khúc và `cluster_profile.csv` giống hệt bản commit.
+  - Random Forest, ID3, KNN, Naive Bayes, Linear Regression, Decision Tree cho số liệu như cũ (RF test MAE 3,4147, R² 0,866; ID3 accuracy 0,7767). Chỉ XGBoost lệch nhẹ do chạy đa luồng: test R² 0,8096 (bản commit 0,811), RMSE 10,495 (10,454); không ảnh hưởng việc chọn mô hình.
+  - `pytest`: 65 đạt, 1 xfail (khi có đủ file mô hình).
+  - Tính lại số trong Chương 6 bằng mô hình vừa huấn luyện: sai số tương đối trung vị 12,1%, xếp phân khúc bằng giá RF đúng 79,4%, ID3 đúng 77,7%, khớp báo cáo.
+
 ## Việc tiếp theo
 - [x] Ghép code của TV2–TV4 vào `dev`
-- [x] Báo cáo: Chương 1, mục 4.1–4.3, Kết luận
+- [x] Báo cáo: Chương 1, mục 4.1–4.3, Kết luận, bìa, lời cảm ơn
 - [x] Thu bản nháp báo cáo của TV2, TV3, TV4 trên `dev`
-- [ ] Nhắc TV4 bổ sung năm của bài giảng trong TLTK
-- [ ] Báo cáo: bìa, lời cảm ơn; ghép thành một file, đánh lại trích dẫn, mục lục
-- [ ] Chạy lại toàn bộ code từ bản clone sạch
+- [x] Ghép báo cáo hoàn chỉnh, đánh lại trích dẫn, mục lục
+- [x] Chạy lại toàn bộ code từ bản clone sạch
+- [ ] Điền số nhóm, mã sinh viên, lớp trên bìa; nhắc TV4 bổ sung năm bài giảng; nhắc TV2 sửa 0,88/0,89
+- [ ] Cả nhóm đọc chéo báo cáo hoàn chỉnh
+- [ ] Gộp `dev` vào `main`, nén thư mục, nộp
 - [ ] 29/11: ghép báo cáo, đọc chéo, chạy lại toàn bộ code từ bản clone sạch
 - [ ] Gộp `dev` vào `main`
 - [ ] 29/11 tối: nén thư mục, nộp
