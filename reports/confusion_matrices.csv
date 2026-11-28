@@ -18,11 +18,11 @@ Naive Bayes,Cao,Thấp,1241
 Naive Bayes,Cao,Trung bình,1196
 Naive Bayes,Cao,Cao,4480
 KNN,Thấp,Thấp,5565
-KNN,Thấp,Trung bình,1041
-KNN,Thấp,Cao,154
+KNN,Thấp,Trung bình,1039
+KNN,Thấp,Cao,156
 KNN,Trung bình,Thấp,1292
-KNN,Trung bình,Trung bình,4220
-KNN,Trung bình,Cao,1180
+KNN,Trung bình,Trung bình,4219
+KNN,Trung bình,Cao,1181
 KNN,Cao,Thấp,147
 KNN,Cao,Trung bình,1145
 KNN,Cao,Cao,5625

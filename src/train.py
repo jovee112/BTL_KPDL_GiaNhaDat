@@ -65,7 +65,9 @@ MODEL_DIR = os.path.join(ROOT, "models")
 
 RANDOM_STATE = 42
 CV_FOLDS = 5
-DEFAULT_CV_SAMPLE_SIZE = 10_000
+# None = 5-fold CV trên toàn bộ train. CV trên mẫu 10.000 dòng chọn nhầm XGBoost, trong khi
+# Random Forest tốt hơn hẳn khi học trên toàn bộ train (RF cần nhiều dữ liệu mới vượt lên).
+DEFAULT_CV_SAMPLE_SIZE: int | None = None
 TARGET_COLUMNS = [TARGET_REG, TARGET_CLS, *FEATURE_COLS]
 
 
@@ -178,10 +180,10 @@ def _classification_models() -> dict[str, Pipeline]:
 def _cv_sample(
     X: pd.DataFrame,
     y: pd.Series,
-    max_rows: int,
+    max_rows: int | None,
     strata: pd.Series | None = None,
 ) -> tuple[pd.DataFrame, pd.Series]:
-    if len(y) <= max_rows:
+    if max_rows is None or len(y) <= max_rows:
         return X, y
     indices = np.arange(len(y))
     sample_indices, _ = train_test_split(
@@ -197,7 +199,7 @@ def _regression_cv(
     estimator: TransformedTargetRegressor,
     X: pd.DataFrame,
     y: pd.Series,
-    cv_sample_size: int,
+    cv_sample_size: int | None,
 ) -> dict[str, float | int]:
     strata = pd.qcut(y, q=10, labels=False, duplicates="drop")
     X_cv, y_cv = _cv_sample(X, y, cv_sample_size, strata)
@@ -229,7 +231,7 @@ def _classification_cv(
     estimator: Pipeline,
     X: pd.DataFrame,
     y: pd.Series,
-    cv_sample_size: int,
+    cv_sample_size: int | None,
 ) -> dict[str, float | int]:
     X_cv, y_cv = _cv_sample(X, y, cv_sample_size, y)
     if y_cv.value_counts().min() < CV_FOLDS:
@@ -507,6 +509,17 @@ def _save_classification_figures(
     plt.close(fig)
 
 
+def _save_model(model, rows, metric, pick, target, filename) -> None:
+    """Lưu dạng dict cho app/app.py; nén vì Random Forest trên toàn bộ train nặng ~300 MB."""
+    bundle = {
+        "pipeline": model,
+        "features": FEATURE_COLS,
+        "target": target,  # hồi quy: predict() đã đổi ngược về tỷ VNĐ
+        "model_name": pick(rows, key=lambda row: row[metric])["model"],
+    }
+    joblib.dump(bundle, os.path.join(MODEL_DIR, filename), compress=3)
+
+
 def _save_results(results: list[dict[str, Any]], tasks: set[str]) -> None:
     new_results = pd.DataFrame(results)
     if os.path.exists(RESULTS_PATH):
@@ -518,12 +531,12 @@ def _save_results(results: list[dict[str, Any]], tasks: set[str]) -> None:
 
 def run_experiments(
     task: str = "all",
-    cv_sample_size: int = DEFAULT_CV_SAMPLE_SIZE,
+    cv_sample_size: int | None = DEFAULT_CV_SAMPLE_SIZE,
 ) -> pd.DataFrame:
     """Đánh giá trên train/test đầy đủ; 5-fold CV dùng mẫu phân tầng của train."""
     if task not in {"all", "regression", "classification"}:
         raise ValueError("task phải là 'all', 'regression' hoặc 'classification'.")
-    if cv_sample_size < CV_FOLDS:
+    if cv_sample_size is not None and cv_sample_size < CV_FOLDS:
         raise ValueError(f"cv_sample_size phải từ {CV_FOLDS} trở lên.")
 
     train, test = _validate_split(*load_split())
@@ -541,7 +554,8 @@ def run_experiments(
         _save_regression_figures(
             regression_rows, best_regressor, test, best_prediction
         )
-        joblib.dump(best_regressor, os.path.join(MODEL_DIR, "best_regressor.joblib"))
+        _save_model(best_regressor, regression_rows, "cv_mae", min, TARGET_REG,
+                    "best_regressor.joblib")
 
     if "classification" in tasks:
         (
@@ -551,9 +565,8 @@ def run_experiments(
         ) = _classification_results(train, test, cv_sample_size)
         results.extend(classification_rows)
         _save_classification_figures(classification_rows, confusion_rows)
-        joblib.dump(
-            best_classifier, os.path.join(MODEL_DIR, "best_classifier.joblib")
-        )
+        _save_model(best_classifier, classification_rows, "cv_f1_weighted", max,
+                    TARGET_CLS, "best_classifier.joblib")
         new_confusion = pd.DataFrame(confusion_rows)
         if os.path.exists(CONFUSION_PATH):
             previous_confusion = pd.read_csv(CONFUSION_PATH)
@@ -582,7 +595,8 @@ def main() -> None:
         "--cv-sample-size",
         type=int,
         default=DEFAULT_CV_SAMPLE_SIZE,
-        help="Số dòng train phân tầng tối đa dùng cho 5-fold CV; mô hình vẫn fit toàn bộ train.",
+        help="Số dòng train phân tầng tối đa dùng cho 5-fold CV (bỏ trống = toàn bộ train); "
+        "mô hình vẫn fit toàn bộ train.",
     )
     args = parser.parse_args()
 
