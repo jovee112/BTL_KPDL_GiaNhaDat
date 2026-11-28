@@ -1,0 +1,19 @@
+﻿Thuộc tính,Ý nghĩa,Kiểu dữ liệu,Số giá trị khác nhau,Thiếu (%),Ví dụ
+name,Tiêu đề tin đăng (văn bản),str,107117,0.0,"Bán nhanh nhà 6 tầng thang máy, ngoạ lon"
+property_type_name,Loại bất động sản,str,1,0.0,Nhà
+province_name,Tỉnh/thành phố,str,1,0.0,Hà Nội
+district_name,Quận/huyện,str,30,0.0,Bắc Từ Liêm
+ward_name,Phường/xã,str,357,10.7,Phúc Diễn
+street_name,Tên đường,str,1165,19.4,Ngọa Long
+project_name,Tên dự án (nếu có),str,349,98.2,Lancaster Hà Nội
+price,"Giá rao bán (VNĐ, lưu dạng chuỗi)",str,2889,2.4,7450000000
+area,Diện tích đất (m²),float64,1366,0.0,37.0
+floor_count,Số tầng,float64,20,57.6,4.0
+frontage_width,Chiều rộng mặt tiền (m),float64,550,38.6,4.1
+house_depth,Chiều sâu nhà (m),float64,590,98.5,14.29
+road_width,Độ rộng đường/ngõ trước nhà (m),float64,110,83.9,3.2
+bedroom_count,Số phòng ngủ,float64,59,39.7,4.0
+bathroom_count,Số phòng vệ sinh,float64,63,46.1,5.0
+house_direction,Hướng nhà,str,12,87.7,Nam
+balcony_direction,Hướng ban công,str,12,92.2,Nam
+published_at,Thời điểm đăng tin,str,127902,0.0,2025-06-01T05:12:56.941000

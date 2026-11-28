@@ -10,3 +10,4 @@ joblib
 streamlit
 jupyter
 huggingface_hub
+pytest

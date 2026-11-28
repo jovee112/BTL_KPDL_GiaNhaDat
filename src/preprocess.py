@@ -9,13 +9,15 @@ Cách chạy (từ thư mục gốc dự án):
 
 Các bước:
  1. Ép kiểu giá, bỏ tin thiếu giá (biến mục tiêu)
- 2. Bỏ tin đăng lặp lại (cùng tiêu đề, giá, diện tích, quận)
- 3. Sửa giá nhập sai đơn vị (nhập theo nghìn đồng, nhỏ hơn thực tế 1.000 lần)
+ 2. Bỏ tin đăng lặp lại (cùng tiêu đề, giá làm tròn tới triệu, diện tích, quận)
+ 3. Sửa giá nhập theo nghìn đồng: giá < 1 tỷ được nhân 1.000 chỉ khi giá ghi
+    trong tiêu đề xác nhận; còn lại giữ nguyên để bước 4 lọc
  4. Bỏ giá trị không hợp lý (diện tích, giá/m², số tầng, mặt tiền, số phòng)
  5. Bỏ ngoại lai giá/m² theo IQR trong từng quận
  6. Trích số tầng / mặt tiền từ tiêu đề khi cột bị thiếu
  7. Xử lý thiếu: bỏ cột thiếu > 60%, điền trung vị theo quận cho cột số
- 8. Chuẩn hóa dữ liệu không nhất quán (hướng nhà, tên quận/phường)
+ 8. Chuẩn hóa dữ liệu không nhất quán (khoảng trắng tên quận/phường, định dạng ngày)
+    và đơn vị (giá -> tỷ VNĐ, thêm giá/m²)
 """
 import os
 import re
@@ -36,6 +38,7 @@ FRONTAGE_RANGE = (1, 30)         # m
 ROOM_MAX = 15                    # phòng ngủ / phòng tắm
 MISSING_DROP = 0.60              # bỏ cột thiếu trên 60%
 IQR_K = 1.5
+TITLE_TOL = 0.15                 # giá sửa đơn vị phải lệch < 15% so với giá ghi trong tiêu đề
 
 log = []
 
@@ -59,6 +62,12 @@ def extract_floor(title: str):
     return float(m.group(1)) if m else np.nan
 
 
+def title_billion(title: str):
+    """'giá 12,8 tỷ', '6.9 tỉ' -> giá ghi trong tiêu đề (tỷ VNĐ)."""
+    m = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:tỷ|tỉ|ty\b)", str(title).lower())
+    return float(m.group(1).replace(",", ".")) if m else np.nan
+
+
 def extract_frontage(title: str):
     """'MT 5m', 'mặt tiền 4.5m' -> mét mặt tiền."""
     m = re.search(r"(?:mt|mặt tiền)\s*:?\s*(\d+(?:[.,]\d+)?)\s*m", str(title).lower())
@@ -74,16 +83,23 @@ def main():
     df = df.dropna(subset=["price"])
     df = step("1. Bỏ tin thiếu giá", df)
 
-    # 2. Tin lặp
-    df = df.drop_duplicates(subset=["name", "price", "area", "district_name"])
-    df = step("2. Bỏ tin đăng lặp lại", df, "khóa: tiêu đề + giá + diện tích + quận")
+    # 2. Tin lặp. Giá làm tròn tới triệu đồng để bắt cả tin lệch vài đồng
+    #    (vd 4.099.999.999 và 4.100.000.000), cùng độ chính xác với price_billion.
+    price_key = (df["price"] / 1e6).round()
+    df = df[~df.assign(_p=price_key).duplicated(subset=["name", "_p", "area", "district_name"])]
+    df = step("2. Bỏ tin đăng lặp lại", df, "khóa: tiêu đề + giá (làm tròn triệu) + diện tích + quận")
 
-    # 3. Sai đơn vị giá: giá < 1 tỷ nhưng ×1000 thì giá/m² hợp lý -> nhân 1000
+    # 3. Giá < 1 tỷ: thường là nhập theo nghìn đồng, nhưng cũng có tin cho thuê
+    #    (giá/tháng), tin điền giá/m² vào ô giá, hoặc nhà rẻ thật. Chỉ nhân 1000
+    #    khi giá ghi trong tiêu đề xác nhận; các tin còn lại giữ nguyên giá, tin
+    #    nào có giá/m² vô lý sẽ bị loại ở bước 4a.
     small = df["price"] < 1e9
-    fixed_ppm = df["price"] * 1000 / df["area"] / 1e6
-    fix = small & fixed_ppm.between(*PPM_RANGE)
+    title_b = df["name"].map(title_billion)
+    fix = small & ((df["price"] * 1000 / 1e9 - title_b).abs() / title_b < TITLE_TOL)
     df.loc[fix, "price"] = df.loc[fix, "price"] * 1000
-    step("3. Sửa giá nhập sai đơn vị (×1000)", df, f"đã sửa {int(fix.sum())} tin")
+    step("3. Sửa giá nhập sai đơn vị (×1000)", df,
+         f"nhân 1000 cho {int(fix.sum())} tin có giá trong tiêu đề xác nhận; "
+         f"{int((small & ~fix).sum())} tin giá < 1 tỷ còn lại giữ nguyên")
 
     # 4. Giá trị không hợp lý
     df = df[df["area"].between(*AREA_RANGE) & ppm(df).between(*PPM_RANGE)]
@@ -126,8 +142,6 @@ def main():
     # 8. Không nhất quán
     for c in ["district_name", "ward_name"]:
         df[c] = df[c].str.strip().str.replace(r"\s+", " ", regex=True)
-    if "house_direction" in df:
-        df["house_direction"] = df["house_direction"].str.replace(" - ", " ", regex=False)
     df["published_at"] = pd.to_datetime(df["published_at"], format="ISO8601").dt.date
     df["price_billion"] = (df["price"] / 1e9).round(3)
     df["price_per_m2"] = (ppm(df)).round(2)     # triệu VNĐ / m²
