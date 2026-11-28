@@ -19,7 +19,7 @@ def mini_run(tmp_path_factory, split):
     small = (tr.sample(3000, random_state=1).reset_index(drop=True),
              te.sample(800, random_state=1).reset_index(drop=True))
     mp = pytest.MonkeyPatch()
-    mp.setattr(train, "load_split", lambda: small)
+    mp.setattr(train, "_load_split", lambda max_rows=None: small)
     mp.setattr(train, "RESULTS_PATH", str(out / "results.csv"))
     mp.setattr(train, "CONFUSION_PATH", str(out / "confusion.csv"))
     mp.setattr(train, "FIGURE_DIR", str(out / "figures"))
@@ -72,24 +72,24 @@ def test_mo_hinh_luu_dang_dict_va_chon_theo_cv(mini_run):
     cls = joblib.load(out / "models" / "best_classifier.joblib")
     for bundle in (reg, cls):
         assert set(bundle) >= {"pipeline", "features", "target", "model_name"}
-        assert bundle["features"] == ft.FEATURE_COLS
+        assert bundle["features"] == train.FEATURES   # FEATURE_COLS của features.py + ward_name
     r = results[results["task"] == "regression"]
     c = results[results["task"] == "classification"]
     assert reg["model_name"] == r.loc[r["cv_mae"].idxmin(), "model"]
     assert cls["model_name"] == c.loc[c["cv_f1_weighted"].idxmax(), "model"]
     # Hồi quy học trên ln(giá) nhưng predict() trả về tỷ VNĐ
-    pred = reg["pipeline"].predict(test[ft.FEATURE_COLS])
+    pred = reg["pipeline"].predict(test[reg["features"]])
     assert (pred > 0).all()
     assert np.median(pred) == pytest.approx(test[ft.TARGET_REG].median(), rel=0.3)
-    assert set(cls["pipeline"].predict(test[ft.FEATURE_COLS])) <= set(ft.CLASS_LABELS)
+    assert set(cls["pipeline"].predict(test[cls["features"]])) <= set(ft.CLASS_LABELS)
 
 
 def test_cv_sample_none_dung_toan_bo():
     X = pd.DataFrame({"a": range(100)})
     y = pd.Series(range(100))
-    Xs, ys = train._cv_sample(X, y, None)
+    Xs, ys = train._cv_sample(X, y, None, stratify=False)
     assert len(Xs) == 100
-    Xs, ys = train._cv_sample(X, y, 40)
+    Xs, ys = train._cv_sample(X, y, 40, stratify=False)
     assert len(Xs) == 40
 
 
@@ -100,12 +100,19 @@ def test_tham_so_sai_bao_loi():
         train.run_experiments(task="all", cv_sample_size=3)
 
 
-def test_kiem_tra_split_bat_nhan_sai(split):
+def test_doc_split_bao_loi_khi_thieu_cot(split, monkeypatch):
     tr, te = split
-    bad = te.copy()
-    bad.loc[bad.index[0], ft.TARGET_CLS] = "Cao" if bad.iloc[0][ft.TARGET_CLS] != "Cao" else "Thấp"
+    monkeypatch.setattr(ft, "load_split", lambda: (tr.drop(columns=["ward_name"]), te))
+    with pytest.raises(ValueError, match="ward_name"):
+        train._load_split()
+
+
+def test_doc_split_max_rows(split, monkeypatch):
+    monkeypatch.setattr(ft, "load_split", lambda: split)
+    tr, te = train._load_split(max_rows=1000)
+    assert len(tr) + len(te) == 1000 and len(te) == 200
     with pytest.raises(ValueError):
-        train._validate_split(tr, bad)
+        train._load_split(max_rows=5)
 
 
 # ---------------------------------------------------------------- kết quả đã commit
