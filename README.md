@@ -80,6 +80,21 @@ Trình duyệt mở `http://localhost:8501`. Nhập quận/huyện, diện tích
 
 Với các trường số không biết giá trị, tích "Không rõ": app điền trung vị của quận, giống bước tiền xử lý. Nếu chưa có file trong `models/`, app vẫn chạy nhưng hiện cảnh báo và tạm tính giá bằng diện tích × trung vị giá/m² của quận.
 
+## Kiểm thử
+
+```bash
+pytest                  # toàn bộ (~30 giây)
+pytest -m "not slow"    # bỏ test huấn luyện thử và test giao diện (~10 giây)
+```
+
+Bộ test trong `tests/` gồm:
+- `test_data.py`: dữ liệu sạch, train/test, ngưỡng phân khúc, mức giá khu vực.
+- `test_features.py`: các hàm trong `src/features.py`.
+- `test_train.py`: huấn luyện thử `src/train.py` trên mẫu nhỏ.
+- `test_app.py`: hàm và giao diện của app, cả khi có và khi chưa có mô hình.
+
+Các test cần `models/*.joblib` sẽ tự bỏ qua nếu máy chưa huấn luyện.
+
 ## Dữ liệu
 
 [tinixai/vietnam-real-estates](https://huggingface.co/datasets/tinixai/vietnam-real-estates) (CC BY-NC 4.0), lọc Hà Nội – loại "Nhà": 127.917 tin thô → 101.842 tin sau làm sạch.

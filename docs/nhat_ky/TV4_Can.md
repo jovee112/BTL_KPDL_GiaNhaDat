@@ -73,3 +73,15 @@ Ghi ngắn 3–5 dòng sau mỗi việc nhỏ. Mục mới nhất ở cuối fil
   - CV chọn **Random Forest** (test MAE 3,726 tỷ, RMSE 9,126, R² 0,856) và **KNN** (CV F1 0,748, sát ID3 0,747; test accuracy 0,756).
   - Toàn bộ test: sai số tương đối trung vị 14,4%; phân khúc theo giá dự đoán đúng 77,3%.
   - Báo cáo, ảnh `07_*`, README đã cập nhật theo số liệu mới.
+
+## 28/11 – Bộ test tự động (`tests/`, pytest)
+- **Làm gì:** viết 65 test, chia 4 nhóm:
+  - dữ liệu (`test_data.py`);
+  - các hàm của `features.py` (`test_features.py`);
+  - huấn luyện thử `train.py` trên 3.000/800 dòng, ghi ra thư mục tạm (`test_train.py`);
+  - app (`test_app.py`): hàm xử lý, giao diện bằng `streamlit.testing`, cả chế độ chưa có mô hình.
+- **Phát hiện / vấn đề:**
+  - **4.012 tin trùng mọi thuộc tính, chỉ khác tiêu đề** (cùng căn đăng lại; 10.865 nếu bỏ qua ngày đăng). Hệ quả: 6,3% tập test có bản sao trong train. Bỏ các căn này thì RF MAE tăng từ 3,73 lên 3,86 tỷ, KNN accuracy giảm từ 0,756 xuống 0,747.
+  - 1 dòng giá/m² lệch 0,02 do làm tròn, không đáng kể.
+- **Quyết định:** không tự sửa dữ liệu (phần của TV1); đánh dấu test trùng lặp là `xfail(strict=True)`, khi TV1 sửa xong test sẽ báo để gỡ dấu. Thêm `pytest` vào `requirements.txt`, hướng dẫn chạy test vào README.
+- **Kết quả:** `pytest`: 64 đạt, 1 xfail, khoảng 22 giây; `pytest -m "not slow"`: khoảng 9 giây.
